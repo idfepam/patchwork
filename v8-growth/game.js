@@ -1,0 +1,645 @@
+// Parts, feeding rules and combat simulation. No DOM: runs in the browser and in Node (see balance.js).
+//
+// The idea under test: every part is alive, and where it sits matters. Parts make and eat three
+// resources (Blood, Toxin, Charge). A maker keeps what it makes in its own socket. An eater can
+// only take from its own socket and the sockets it touches. An eater with nothing in reach does
+// nothing; a maker nobody eats from fills up, spills over and hurts its owner.
+// Parts can be cut off in a fight: every hit also wounds one outer part of the enemy, and a part
+// with no part health left is severed. It stops working, so whatever it fed starves and whatever
+// fed it spills.
+// A creature grows through four life stages. Each stage opens more sockets; at the last one,
+// one part of the owner's choice becomes the apex part and its ability fires twice.
+// A part that is not attached can be absorbed into the genome instead: it is gone as a part, but
+// its ability keeps running from the core at half pace, where nothing can cut it off.
+// Every part belongs to a kingdom, and each kingdom's tissue bends one of the rules above (see KINGDOMS).
+// There is no shop and no currency. Parts are upgraded by use: a part that was well fed in a
+// fight gains growth, and with enough growth it levels up.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Game = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  // The body: a core in the middle and five outer sockets in a ring around it. The core touches
+  // every socket; each outer socket also touches its two ring neighbours. Listed in eating order.
+  const SOCKETS = [
+    { id: 'head', name: 'Head' },
+    { id: 'core', name: 'Core' },
+    { id: 'front', name: 'Front' },
+    { id: 'back', name: 'Back' },
+    { id: 'hind', name: 'Hind' },
+    { id: 'tail', name: 'Tail' },
+  ];
+  const SOCKET_IDS = SOCKETS.map((s) => s.id);
+  const OUTER = ['head', 'back', 'tail', 'hind', 'front']; // in ring order
+  const TOUCH = { core: OUTER };
+  OUTER.forEach((id, i) => { TOUCH[id] = ['core', OUTER[(i + 4) % 5], OUTER[(i + 1) % 5]]; });
+  // Body parts go in the core and nowhere else; every other part fits any outer socket.
+  const fits = (part, socket) => (part.home === 'core') === (socket === 'core');
+
+  // Life stages, youngest first. sockets: the ones that are open at that stage.
+  const STAGES = [
+    // genes: how many genes the genome holds at that stage.
+    { id: 'hatchling', name: 'Hatchling', sockets: ['head', 'core', 'front'], genes: 1 },
+    { id: 'juvenile', name: 'Juvenile', sockets: ['head', 'core', 'front', 'back', 'hind'], genes: 2 },
+    { id: 'adult', name: 'Adult', sockets: SOCKET_IDS, genes: 3 },
+    { id: 'apex', name: 'Apex', sockets: SOCKET_IDS, genes: 4, apex: true },
+  ];
+  const ADULT = 2;
+
+  const RES = { blood: 'Blood', toxin: 'Toxin', charge: 'Charge' };
+  const RES_IDS = Object.keys(RES);
+  const BASE = { hp: 100, atk: 10, crit: 5, cap: 6 };
+  const SPILL_DMG = 3; // damage to the owner per point of resource that does not fit in a socket
+  const LIMB_HP = 60; // part health of an outer part, plus the health the part itself gives
+
+  // Kingdoms. Each gives every one of its parts the same trait; there are no bonuses for collecting a set.
+  const REND = 0.2; // extra wound to enemy parts per Beast part, as a share of the hit
+  const REGROW = 4; // seconds until a severed Cold-blood part is back
+  const BLADDER = 2; // a Sea part's socket holds this many times the usual amount
+  const SHELL = 0.7; // share of a wound that gets through to a Bug part
+  const KINGDOMS = [
+    { id: 'Beast', trait: 'Rend', text: `your hits wound enemy parts ${REND * 100}% harder for each Beast part you have` },
+    { id: 'Cold-blood', trait: 'Regrowth', text: `grows back ${REGROW} seconds after it is severed` },
+    { id: 'Sea', trait: 'Bladder', text: 'its socket holds twice as much' },
+    { id: 'Bug', trait: 'Shell', text: `wounds to it are cut to ${SHELL * 100}%` },
+    { id: 'Machine', trait: 'Vents', text: 'its socket never spills: overflow is lost harmlessly' },
+    { id: 'Fungus', trait: 'Mycelium', text: 'linked to every socket, not only its neighbours' },
+    { id: 'Plant', trait: 'Seed', text: 'as a gene it runs at full pace' },
+  ];
+  // Kingdoms whose trait is switched off, for builds made while they are in here. Only balance.js uses it.
+  const TRAITS_OFF = new Set();
+  const isKind = (part, kind) => !!part && part.kind === kind && !TRAITS_OFF.has(kind);
+
+  // Growth. A part gains 1 growth after a fight in which it was fed (or, for a maker, had its
+  // output eaten rather than spilled) at least GROW_AT of the time. A part with no ability
+  // grows if it was not severed. LEVEL_AT: growth needed for level 2 and level 3.
+  const GROW_AT = 0.6, LEVEL_AT = [2, 5], LEVEL_MULT = [1, 1, 1.5, 2];
+  const levelOf = (growth) => 1 + LEVEL_AT.filter((n) => growth >= n).length;
+  // A part at a level: what it makes, what its ability does and its positive stat bonuses are
+  // multiplied (x1.5 at level 2, x2 at level 3). What it eats stays the same.
+  function grown(part, level) {
+    if (!(level > 1)) return part;
+    const m = LEVEL_MULT[Math.min(3, level)], up = (v) => Math.round(v * m);
+    return {
+      ...part,
+      level: Math.min(3, level),
+      stats: Object.fromEntries(Object.entries(part.stats).map(([k, v]) => [k, v > 0 ? up(v) : v])),
+      rules: part.rules.map((r) => {
+        const o = { ...r };
+        for (const k of ['make', 'inject', 'drain']) if (r[k]) o[k] = [r[k][0], up(r[k][1])];
+        for (const k of ['dmg', 'pierce', 'heal', 'haste', 'reflect']) if (r[k]) o[k] = up(r[k]);
+        if (r.guard) o.guard = Math.min(80, up(r.guard));
+        if (r.stun) o.stun = Math.round(r.stun * m * 10) / 10;
+        return o;
+      }),
+    };
+  }
+
+  // A rule fires on a trigger: 'sec' (every second), 'attack' (when this creature attacks),
+  // 'hit' (when its attack lands) or 'hurt' (when it is attacked). With `eat` it fires only if
+  // the sockets in reach can pay. Effects: make, inject, drain, dmg, pierce, stun, heal, haste, guard, reflect.
+  const make = (res, n, on) => ({ on: on || 'sec', make: [res, n] });
+  const eat = (res, n, on, effects) => ({ on, eat: [res, n], ...effects });
+
+  // home: the socket the part naturally belongs to (used for grouping, drawing and default placement).
+  const P = (id, home, name, kind, stats, ...rules) => ({ id, home, name, kind, stats, rules });
+  const PARTS = [
+    P('wolf_head', 'head', 'Wolf Head', 'Beast', { atk: 2, crit: 5 }, eat('blood', 1, 'attack', { dmg: 8 })),
+    P('cobra_head', 'head', 'Cobra Head', 'Cold-blood', { atk: 3 }, eat('toxin', 1, 'attack', { inject: ['toxin', 3] })),
+    P('angler_head', 'head', 'Anglerfish Head', 'Sea', { hp: 25, atk: 2 }, make('charge', 1)),
+    P('lamprey_mouth', 'head', 'Lamprey Mouth', 'Sea', {}, { on: 'hit', make: ['blood', 1], drain: ['blood', 1] }),
+    P('flytrap_head', 'head', 'Flytrap Head', 'Plant', { hp: 10, atk: 3 }, eat('toxin', 1, 'attack', { heal: 5 })),
+
+    P('bear_body', 'core', 'Bear Body', 'Beast', { hp: 40 }, make('blood', 1)),
+    P('toad_body', 'core', 'Toad Body', 'Cold-blood', { hp: 55 }, make('toxin', 1)),
+    P('dynamo_core', 'core', 'Dynamo Core', 'Machine', { hp: 50 }, eat('blood', 1, 'sec', { make: ['charge', 3] })),
+    P('fungal_trunk', 'core', 'Fungal Trunk', 'Fungus', { hp: 40 }, eat('toxin', 1, 'sec', { heal: 5 })),
+
+    P('tiger_claws', 'front', 'Tiger Claws', 'Beast', { atk: 3, crit: 5 }, make('blood', 1, 'hit')),
+    P('shrimp_claw', 'front', 'Pistol Shrimp Claw', 'Sea', { atk: 1 }, eat('charge', 2, 'attack', { pierce: 6, stun: 0.4 })),
+    P('mantis_blades', 'front', 'Mantis Blades', 'Bug', { atk: 2, spd: 5 }, eat('blood', 1, 'sec', { haste: 45 })),
+    P('gorilla_arms', 'front', 'Gorilla Arms', 'Beast', { atk: 3, spd: -10 }, eat('blood', 2, 'attack', { dmg: 18 })),
+    P('morel_club', 'front', 'Morel Club', 'Fungus', { atk: 3 }, eat('toxin', 1, 'attack', { dmg: 7 })),
+
+    P('frog_legs', 'hind', 'Frog Legs', 'Cold-blood', { hp: 15, dodge: 5 }, eat('blood', 1, 'hurt', { guard: 40 })),
+    P('elephant_legs', 'hind', 'Elephant Legs', 'Beast', { hp: 45, armor: 2, spd: -10, cap: 3 }),
+    P('spider_legs', 'hind', 'Spider Legs', 'Bug', { spd: 15 }, make('toxin', 1, 'hit')),
+    P('piston_legs', 'hind', 'Piston Legs', 'Machine', { hp: 15, spd: 5 }, eat('charge', 1, 'sec', { haste: 45 })),
+    P('root_legs', 'hind', 'Root Legs', 'Plant', { hp: 30, spd: -5 }, eat('charge', 1, 'sec', { heal: 6 })),
+
+    P('scorpion_tail', 'tail', 'Scorpion Tail', 'Bug', { atk: 2 }, eat('toxin', 2, 'attack', { pierce: 9 })),
+    P('eel_tail', 'tail', 'Eel Tail', 'Sea', { hp: 30 }, make('charge', 2)),
+    P('croc_tail', 'tail', 'Crocodile Tail', 'Cold-blood', { hp: 25, armor: 2 }, eat('blood', 1, 'hurt', { reflect: 5 })),
+    P('lizard_tail', 'tail', 'Lizard Tail', 'Cold-blood', { hp: 20 }, eat('blood', 1, 'sec', { heal: 9 })),
+
+    P('eagle_wings', 'back', 'Eagle Wings', 'Beast', { dodge: 15, spd: 10 }),
+    P('venom_sacs', 'back', 'Venom Sacs', 'Cold-blood', { hp: 30 }, make('toxin', 2)),
+    P('bloodroot', 'back', 'Bloodroot Vines', 'Plant', { hp: 25 }, make('blood', 1)),
+    P('tesla_spines', 'back', 'Tesla Spines', 'Machine', { hp: 15 }, eat('charge', 1, 'hurt', { reflect: 8 })),
+    P('puffball', 'back', 'Puffball Spores', 'Fungus', { hp: 15 }, eat('toxin', 1, 'sec', { inject: ['toxin', 3] })),
+    P('turtle_shell', 'back', 'Turtle Shell', 'Cold-blood', { hp: 15, armor: 3, cap: 2 }),
+    P('jelly_tendrils', 'back', 'Jellyfish Tendrils', 'Sea', { atk: 3 }, eat('charge', 1, 'attack', { inject: ['charge', 3] })),
+  ];
+  const PART_BY_ID = Object.fromEntries(PARTS.map((p) => [p.id, p]));
+
+  const sign = (v) => (v > 0 ? '+' + v : '' + v);
+  const STAT_TEXT = {
+    hp: (v) => `${sign(v)} health`,
+    atk: (v) => `${sign(v)} attack`,
+    spd: (v) => `${sign(v)}% attack speed`,
+    armor: (v) => `${sign(v)} armor`,
+    dodge: (v) => `${sign(v)}% dodge`,
+    crit: (v) => `${sign(v)}% crit chance`,
+    cap: (v) => `every socket holds ${sign(v)}`,
+  };
+  const describe = (stats) => Object.entries(stats).map(([k, v]) => STAT_TEXT[k](v)).join(', ');
+
+  const WHEN = { sec: 'every second', attack: 'per attack', hit: 'when it hits', hurt: 'when attacked' };
+  // For gene rules, which fire every second time.
+  const WHEN_SLOW = { sec: 'every 2 seconds', attack: 'every 2nd attack', hit: 'every 2nd hit', hurt: 'every 2nd time attacked' };
+  function ruleText(r) {
+    const fx = [];
+    if (r.make) fx.push(`makes ${r.make[1]} ${RES[r.make[0]]}`);
+    if (r.drain) fx.push(`drains ${r.drain[1]} ${RES[r.drain[0]]} from the enemy`);
+    if (r.inject) fx.push(`puts ${r.inject[1]} ${RES[r.inject[0]]} into the enemy's core`);
+    if (r.dmg) fx.push(`+${r.dmg} damage`);
+    if (r.pierce) fx.push(`+${r.pierce} damage that ignores armor`);
+    if (r.stun) fx.push(`stuns for ${r.stun}s`);
+    if (r.heal) fx.push(`heals ${r.heal}`);
+    if (r.haste) fx.push(`+${r.haste}% attack speed`);
+    if (r.guard) fx.push(`the hit does ${r.guard}% less damage`);
+    if (r.reflect) fx.push(`attacker takes ${r.reflect} damage`);
+    const text = fx.join(', '), when = (r.every ? WHEN_SLOW : WHEN)[r.on];
+    if (r.eat) return `Eats ${r.eat[1]} ${RES[r.eat[0]]} ${when}: ${text}`;
+    return text[0].toUpperCase() + text.slice(1) + ' ' + when;
+  }
+
+  // Build-time picture of each resource: who makes it, who eats it, and which of them touch.
+  // status: none | spill (made, never eaten) | starved (eaten, never made) | apart (made and
+  // eaten, but no maker touches an eater) | surplus | short | balanced
+  function metabolism(c) {
+    const per = { sec: 1, attack: c.stats.spd, hit: c.stats.spd, hurt: 1 };
+    const flow = {};
+    for (const res of RES_IDS) {
+      const makers = c.rules.filter((r) => r.make && r.make[0] === res);
+      const eaters = c.rules.filter((r) => r.eat && r.eat[0] === res);
+      const links = [];
+      for (const m of makers) for (const e of eaters) if (e !== m && e.near.includes(m.at)) links.push({ from: m, to: e });
+      const fed = new Set(links.map((l) => l.to)), used = new Set(links.map((l) => l.from));
+      const f = {
+        makes: makers.reduce((s, r) => s + (r.make[1] * per[r.on]) / (r.every || 1), 0),
+        eats: eaters.reduce((s, r) => s + (r.eat[1] * per[r.on]) / (r.every || 1), 0),
+        links,
+        orphans: makers.filter((m) => !used.has(m)), // makers no eater can reach
+        hungry: eaters.filter((e) => !fed.has(e)), // eaters with no maker in reach
+      };
+      f.status = !makers.length && !eaters.length ? 'none' : !eaters.length ? 'spill' : !makers.length ? 'starved'
+        : !links.length ? 'apart'
+        : f.makes > f.eats * 1.2 ? 'surplus' : f.makes < f.eats * 0.8 ? 'short' : 'balanced';
+      flow[res] = f;
+    }
+    return flow;
+  }
+
+  function statsOf(parts) {
+    const s = { hp: BASE.hp, atk: BASE.atk, crit: BASE.crit, cap: BASE.cap, spd: 0, armor: 0, dodge: 0 };
+    for (const p of parts) for (const k in p.stats) s[k] += p.stats[k];
+    return {
+      ...s,
+      spd: Math.max(0.4, 1 + s.spd / 100), // attacks per second
+      dodge: Math.min(60, s.dodge),
+      crit: Math.min(100, s.crit),
+    };
+  }
+
+  // Of the given outer sockets, the one whose part takes part in the most feeds (first in ring order on a tie).
+  const mostLinked = (c, sockets) => (sockets.length ? sockets.reduce((best, s) => (c.worth[s] > c.worth[best] ? s : best)) : null);
+  // Where an attacker with no aim of its own strikes this creature first.
+  const autoAim = (c) => mostLinked(c, OUTER.filter((s) => c.limb[s] > 0));
+
+  // The apex form of a part: its ability fires twice, so it makes double and tries to eat double.
+  // Its stat bonuses stay as they are, so a part with no ability gains nothing.
+  const apexForm = (part) => ({ ...part, apex: true, rules: [...part.rules, ...part.rules] });
+
+  // What is left of a part absorbed into the genome: its ability, firing every second time, and
+  // none of its stats. A part with no ability passes on half its stat bonuses instead.
+  // Plant genes (Seed) keep the full pace.
+  const geneForm = (part) => ({
+    id: part.id,
+    gene: true,
+    kind: part.kind,
+    name: part.name + ' gene',
+    home: 'core',
+    stats: part.rules.length ? {} : Object.fromEntries(Object.entries(part.stats).map(([k, v]) => [k, Math.round(v / 2)])),
+    rules: part.rules.map((r) => (isKind(part, 'Plant') ? { ...r } : { ...r, every: 2 })),
+  });
+
+  // sel: { socketId: partId }. Empty sockets are allowed; parts that do not fit, or that sit in
+  // a socket the stage has not opened yet, are ignored. opts:
+  //   stage: index into STAGES (default: adult, all sockets and no apex part)
+  //   apex:  the socket whose part is the apex part (apex stage only)
+  //   genes: ids of absorbed parts, as many as the stage's genome holds. Their rules run from the core.
+  //   levels: { partId: level } for parts above level 1 (attached or absorbed)
+  //   aim:   the enemy socket this creature strikes at: an outer socket id, 'auto' (the enemy's
+  //          most linked part) or 'random' (a different part every hit)
+  function build(sel, opts) {
+    const { aim = 'auto', stage = ADULT, apex = null, genes: geneIds = [], levels = {} } = opts || {};
+    const at = {};
+    for (const id of STAGES[stage].sockets) {
+      const part = PART_BY_ID[sel[id]];
+      if (part && fits(part, id)) at[id] = grown(part, levels[part.id]);
+    }
+    const apexAt = STAGES[stage].apex && at[apex] ? apex : null;
+    if (apexAt) at[apexAt] = apexForm(at[apexAt]);
+    const attached = new Set(Object.values(at).map((p) => p.id));
+    const genes = [...new Set(geneIds)].filter((id) => PART_BY_ID[id] && !attached.has(id))
+      .slice(0, STAGES[stage].genes).map((id) => geneForm(grown(PART_BY_ID[id], levels[id])));
+    const parts = [...SOCKET_IDS.map((id) => at[id]).filter(Boolean), ...genes];
+    const stats = statsOf(parts);
+    // The kingdom whose trait each socket's part has (null: empty, or the trait is switched off).
+    const kin = Object.fromEntries(SOCKET_IDS.map((id) => [id, at[id] && !TRAITS_OFF.has(at[id].kind) ? at[id].kind : null]));
+    // Which sockets each socket is linked to. Mycelium: a Fungus part is linked to every socket.
+    const touch = Object.fromEntries(SOCKET_IDS.map((id) => [id, [...TOUCH[id],
+      ...SOCKET_IDS.filter((s) => s !== id && !TOUCH[id].includes(s) && (kin[id] === 'Fungus' || kin[s] === 'Fungus'))]]));
+    // Rules run in socket order (head first), gene rules right after the core's own.
+    // near: the sockets a rule can eat from, own socket first.
+    const rulesAt = (part, id) => part.rules.map((r) => ({ ...r, part, at: id, near: [id, ...touch[id]] }));
+    const rules = SOCKET_IDS.flatMap((id) => [
+      ...(at[id] ? rulesAt(at[id], id) : []),
+      ...(id === 'core' ? genes.flatMap((g) => rulesAt(g, 'core')) : []),
+    ]);
+    const by = { sec: [], attack: [], hit: [], hurt: [] };
+    for (const r of rules) by[r.on].push(r);
+    const cleanSel = Object.fromEntries(SOCKET_IDS.filter((id) => at[id]).map((id) => [id, at[id].id]));
+    const c = { sel: cleanSel, at, parts, genes, stats, rules, by, aim, stage, apex: apexAt, kin, touch };
+    // How much each socket holds. Bladder: a Sea part's socket holds more.
+    c.cap = Object.fromEntries(SOCKET_IDS.map((id) => [id, stats.cap * (kin[id] === 'Sea' ? BLADDER : 1)]));
+    c.flow = metabolism(c);
+    c.chains = RES_IDS.filter((res) => c.flow[res].links.length).length;
+    // Part health of each attached outer part. The core cannot be severed.
+    c.limb = Object.fromEntries(OUTER.filter((id) => at[id]).map((id) => [id, LIMB_HP + (at[id].stats.hp || 0)]));
+    // How many feeds each outer socket takes part in, as maker or eater.
+    c.worth = Object.fromEntries(OUTER.map((id) => [id, RES_IDS.reduce((n, res) =>
+      n + c.flow[res].links.filter((l) => l.from.at === id || l.to.at === id).length, 0)]));
+    return c;
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const DT = 0.05;
+  const FATIGUE_AT = 25; // seconds; after this both fighters take growing damage so fights end
+  const MAX_TIME = 60;
+  const emptyStore = () => Object.fromEntries(SOCKET_IDS.map((id) => [id, { blood: 0, toxin: 0, charge: 0 }]));
+
+  // Returns { winner: 0 | 1 | -1, time, events, fed, spilled, severed }. events and fed are filled only when record is true.
+  function simulate(ca, cb, seed, record) {
+    const rnd = mulberry32(seed || 1);
+    const mk = (c) => ({
+      c, s: c.stats, by: { sec: c.by.sec, attack: c.by.attack, hit: c.by.hit, hurt: c.by.hurt }, parts: c.parts,
+      gone: new Set(), regrow: [], // severed sockets, and Cold-blood parts on their way back
+      limb: { ...c.limb }, hp: c.stats.hp, max: c.stats.hp, progress: 0, stun: 0, haste: 0, store: emptyStore(),
+    });
+    const f = [mk(ca), mk(cb)];
+    const events = [];
+    let t = 0;
+    const snapshot = (x) => Object.fromEntries(SOCKET_IDS.map((id) => [id, { ...x.store[id] }]));
+    const log = (e) => {
+      if (!record) return;
+      e.t = t;
+      e.hp = [Math.max(0, f[0].hp), Math.max(0, f[1].hp)];
+      e.store = [snapshot(f[0]), snapshot(f[1])];
+      e.limb = [{ ...f[0].limb }, { ...f[1].limb }];
+      events.push(e);
+    };
+
+    const hurt = (i, dmg) => { f[i].hp -= dmg; };
+    const heal = (i, amount) => { f[i].hp = Math.min(f[i].max, f[i].hp + amount); };
+    const spilled = [0, 0];
+    // The kingdom trait of the part in a socket, while it is still attached.
+    const kin = (x, socket) => (x.gone.has(socket) ? null : x.c.kin[socket]);
+    const addRes = (i, socket, res, n) => {
+      const x = f[i], st = x.store[socket];
+      const cap = x.s.cap * (kin(x, socket) === 'Sea' ? BLADDER : 1);
+      st[res] += n;
+      const over = st[res] - cap;
+      if (over <= 0) return 0;
+      st[res] = cap;
+      if (kin(x, socket) === 'Machine') return over; // Vents: overflow is lost harmlessly
+      hurt(i, over * SPILL_DMG);
+      spilled[i] += over * SPILL_DMG;
+      log({ type: 'spill', who: i, socket, res, dmg: over * SPILL_DMG });
+      return over;
+    };
+    // Per fighter: how much each making rule made, and how much was eaten out of each socket.
+    // Together they decide whether a maker grows.
+    const output = [new Map(), new Map()];
+    const eaten = [emptyStore(), emptyStore()];
+    const made = (i, r, n) => { if (record) output[i].set(r, (output[i].get(r) || 0) + n); };
+    // Gene rules fire every second time their trigger comes up.
+    const turns = [new Map(), new Map()];
+    const due = (i, r) => {
+      if (!r.every) return true;
+      const n = (turns[i].get(r) || 0) + 1;
+      turns[i].set(r, n);
+      return n % r.every === 0;
+    };
+    const fed = [new Map(), new Map()]; // per fighter: eating rule -> [times fed, times it tried]
+    const pay = (i, r) => {
+      if (!r.eat) return true;
+      const [res, n] = r.eat, st = f[i].store;
+      let have = 0;
+      for (const s of r.near) have += st[s][res];
+      const ok = have >= n;
+      if (ok) {
+        let need = n;
+        for (const s of r.near) {
+          const take = Math.min(need, st[s][res]);
+          st[s][res] -= take;
+          if (record) eaten[i][s][res] += take;
+          need -= take;
+          if (!need) break;
+        }
+      }
+      if (record) {
+        const count = fed[i].get(r) || [0, 0];
+        count[1]++;
+        if (ok) count[0]++;
+        fed[i].set(r, count);
+      }
+      return ok;
+    };
+    // Effects that work the same on every trigger.
+    const apply = (i, r) => {
+      if (r.make) { made(i, r, r.make[1]); addRes(i, r.at, r.make[0], r.make[1]); }
+      if (r.inject) addRes(1 - i, 'core', r.inject[0], r.inject[1]);
+      if (r.drain) {
+        const [res, n] = r.drain, theirs = f[1 - i].store;
+        const from = SOCKET_IDS.reduce((best, id) => (theirs[id][res] > theirs[best][res] ? id : best), 'core');
+        const got = Math.min(n, theirs[from][res]);
+        theirs[from][res] -= got;
+        if (got) addRes(i, r.at, res, got);
+      }
+      if (r.heal) heal(i, r.heal);
+      if (r.haste) f[i].haste += r.haste;
+    };
+
+    // The outer socket a hit from fighter i lands on: its aim while that part is still attached,
+    // otherwise the enemy's most linked remaining part. null once nothing is left to cut off.
+    const target = (i) => {
+      const a = f[i], d = f[1 - i];
+      const left = OUTER.filter((s) => d.limb[s] > 0);
+      if (a.c.aim === 'random') return left.length ? left[Math.floor(rnd() * left.length)] : null;
+      return left.includes(a.c.aim) ? a.c.aim : mostLinked(d.c, left);
+    };
+    const severed = [[], []];
+    // After a part is lost or grows back: what still works, and the stats that go with it (health stays).
+    const refresh = (x) => {
+      const lost = new Set([...x.gone].map((s) => x.c.at[s]));
+      x.parts = x.c.parts.filter((p) => !lost.has(p));
+      x.s = { ...statsOf(x.parts), hp: x.max };
+      for (const k in x.by) x.by[k] = x.c.by[k].filter((r) => !x.gone.has(r.at));
+    };
+    const wound = (i, socket, dmg) => {
+      const x = f[i];
+      if (kin(x, socket) === 'Bug') dmg = Math.ceil(dmg * SHELL); // Shell
+      x.limb[socket] -= dmg;
+      if (x.limb[socket] > 0) return;
+      // Severed: the part stops working, drops what it held and takes its bonuses with it.
+      const regrows = kin(x, socket) === 'Cold-blood';
+      x.limb[socket] = 0;
+      x.gone.add(socket);
+      refresh(x);
+      x.store[socket] = { blood: 0, toxin: 0, charge: 0 };
+      severed[i].push(socket);
+      if (regrows) x.regrow.push({ socket, at: t + REGROW });
+      log({ type: 'sever', who: i, socket, part: x.c.at[socket].name, regrows });
+    };
+    // Regrowth: a severed Cold-blood part is back, at full part health, once its time is up.
+    const regrow = (i) => {
+      const x = f[i];
+      for (const g of x.regrow.filter((g) => t >= g.at - 1e-9)) {
+        x.regrow = x.regrow.filter((o) => o !== g);
+        x.gone.delete(g.socket);
+        x.limb[g.socket] = x.c.limb[g.socket];
+        refresh(x);
+        log({ type: 'regrow', who: i, socket: g.socket, part: x.c.at[g.socket].name });
+      }
+    };
+
+    const attack = (i) => {
+      const a = f[i], d = f[1 - i];
+      let bonus = 0, pierce = 0, stun = 0;
+      const paid = [];
+      for (const r of a.by.attack) {
+        if (!due(i, r) || !pay(i, r)) continue;
+        paid.push(r);
+        bonus += r.dmg || 0;
+        pierce += r.pierce || 0;
+        stun = Math.max(stun, r.stun || 0);
+      }
+      if (rnd() * 100 < d.s.dodge) { log({ type: 'miss', who: i }); return; }
+
+      let dmg = a.s.atk + bonus;
+      const crit = rnd() * 100 < a.s.crit;
+      if (crit) dmg *= 2;
+      // Armor is flat, so it punishes many small hits, but a hit always does a quarter of its damage.
+      dmg = Math.round(Math.max(dmg * 0.25, dmg - d.s.armor)) + pierce;
+      for (const r of d.by.hurt) if (r.guard && due(1 - i, r) && pay(1 - i, r)) dmg = Math.round(dmg * (1 - r.guard / 100));
+      hurt(1 - i, dmg);
+      if (stun) d.stun = Math.max(d.stun, stun);
+      const at = target(i);
+      log({ type: 'hit', who: i, dmg, crit, stun: stun > 0, fed: paid.length, at });
+      // Rend: every Beast part the attacker still has makes the wound worse.
+      if (at) wound(1 - i, at, Math.round(dmg * (1 + REND * SOCKET_IDS.filter((s) => kin(a, s) === 'Beast').length)));
+      for (const r of paid) apply(i, r);
+      for (const r of a.by.hit) if (due(i, r) && pay(i, r)) apply(i, r);
+      for (const r of d.by.hurt) {
+        if (!r.reflect || !due(1 - i, r) || !pay(1 - i, r)) continue;
+        hurt(i, r.reflect);
+        log({ type: 'reflect', who: i, dmg: r.reflect });
+      }
+    };
+
+    const dead = () => f[0].hp <= 0 || f[1].hp <= 0;
+    let nextSecond = 1;
+    while (t < MAX_TIME && !dead()) {
+      t += DT;
+      const ready = [];
+      for (let i = 0; i < 2; i++) {
+        const a = f[i];
+        if (a.stun > 0) { a.stun -= DT; continue; }
+        a.progress += DT * a.s.spd * (1 + a.haste / 100);
+        if (a.progress >= 1) { a.progress -= 1; ready.push(i); }
+      }
+      if (ready.length === 2 && rnd() < 0.5) ready.reverse();
+      for (const i of ready) if (!dead()) attack(i);
+
+      if (t >= nextSecond - 1e-9 && !dead()) {
+        nextSecond++;
+        for (let i = 0; i < 2; i++) {
+          regrow(i);
+          f[i].haste = 0; // haste lasts until the next second, when it must be fed again
+          // Eaters first, then makers: what is made this second is on offer to per-attack
+          // eaters until the next second, and per-second eaters take what is left.
+          for (const r of f[i].by.sec) if (r.eat && due(i, r) && pay(i, r)) apply(i, r);
+          for (const r of f[i].by.sec) if (!r.eat && due(i, r)) apply(i, r);
+          if (t >= FATIGUE_AT) {
+            const dmg = Math.round((t - FATIGUE_AT + 1) * 2);
+            hurt(i, dmg);
+            log({ type: 'fatigue', who: i, dmg });
+          }
+        }
+        log({ type: 'tick' });
+      }
+    }
+
+    const r0 = f[0].hp / f[0].max, r1 = f[1].hp / f[1].max;
+    const winner = r0 === r1 ? -1 : r0 > r1 ? 0 : 1;
+    log({ type: 'end', winner });
+    // Per part, not per rule: an apex part has each of its rules twice.
+    const fedList = fed.map((m) => {
+      const byPart = new Map();
+      for (const [r, [times, tried]] of m) {
+        const x = byPart.get(r.part) || { part: r.part.name, times: 0, tried: 0 };
+        x.times += times;
+        x.tried += tried;
+        byPart.set(r.part, x);
+      }
+      return [...byPart.values()];
+    });
+    // Which attached parts grow from this fight, as sockets (see GROW_AT). Needs record.
+    const grew = [0, 1].map((i) => (!record ? [] : SOCKET_IDS.filter((s) => {
+      const part = f[i].c.at[s];
+      if (!part) return false;
+      const rules = f[i].c.rules.filter((r) => r.part === part);
+      if (!rules.length) return !severed[i].includes(s);
+      const eats = rules.filter((r) => r.eat);
+      if (eats.length) {
+        const [times, tried] = eats.reduce((a, r) => { const x = fed[i].get(r); return x ? [a[0] + x[0], a[1] + x[1]] : a; }, [0, 0]);
+        return tried > 0 && times / tried >= GROW_AT;
+      }
+      // A maker: what was eaten out of its socket, as a share of what it made there.
+      const out = rules.reduce((a, r) => a + (output[i].get(r) || 0), 0);
+      const used = [...new Set(rules.map((r) => r.make[0]))].reduce((a, res) => a + eaten[i][s][res], 0);
+      return out > 0 && Math.min(out, used) / out >= GROW_AT;
+    })));
+    return { winner, time: t, events, fed: fedList, spilled, severed, grew };
+  }
+
+  function shuffle(list, rnd) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Random build: random parts in random sockets, out of the given open sockets (default: all).
+  // With k, only k of them are filled.
+  function randomSel(rnd, k, open) {
+    let sockets = open || SOCKET_IDS;
+    if (k && k < sockets.length) sockets = shuffle(sockets, rnd).slice(0, k);
+    const bodies = PARTS.filter((p) => p.home === 'core');
+    const others = shuffle(PARTS.filter((p) => p.home !== 'core'), rnd);
+    const sel = {};
+    for (const id of sockets) sel[id] = id === 'core' ? bodies[Math.floor(rnd() * bodies.length)].id : others.pop().id;
+    return sel;
+  }
+
+  // How well a layout feeds itself: eaters with a maker in reach plus makers with an eater in reach.
+  const layoutScore = (c) => RES_IDS.reduce((n, res) => {
+    const f = c.flow[res];
+    return n + new Set(f.links.map((l) => l.to)).size + new Set(f.links.map((l) => l.from)).size;
+  }, 0);
+  // n random gene ids, from parts the build does not use.
+  const randomGenes = (rnd, sel, n) => {
+    const used = new Set(Object.values(sel));
+    return shuffle(PARTS.filter((p) => !used.has(p.id)), rnd).slice(0, n).map((p) => p.id);
+  };
+  // Rivals carry one gene fewer than their stage's genome holds.
+  const rivalGenes = (stage) => STAGES[stage].genes - 1;
+
+  // A rival's build at a life stage: random parts, arranged by someone who understands feeding.
+  // Tries a few layouts of the same parts and keeps the best-connected one, then a few sets of
+  // genes likewise. An apex rival makes its most linked part the apex part.
+  // growth: how much growth its working parts have had (parts that feed or are fed, and parts with no ability).
+  function arrangedBuild(rnd, k, stage = ADULT, growth = 0) {
+    const open = STAGES[stage].sockets, ring = OUTER.filter((id) => open.includes(id));
+    let best = build(randomSel(rnd, k, open), { stage });
+    const outer = ring.filter((id) => best.sel[id]);
+    for (let i = 0; i < 12; i++) {
+      const to = shuffle(ring, rnd);
+      const sel = best.sel.core ? { core: best.sel.core } : {};
+      outer.forEach((id, n) => { sel[to[n]] = best.sel[id]; });
+      const c = build(sel, { stage });
+      if (layoutScore(c) > layoutScore(best)) best = c;
+    }
+    const apex = STAGES[stage].apex ? mostLinked(best, outer) || 'core' : null;
+    let genes = [];
+    for (let i = 0; i < 8 && rivalGenes(stage); i++) {
+      const c = build(best.sel, { stage, genes: randomGenes(rnd, best.sel, rivalGenes(stage)) });
+      if (!i || layoutScore(c) > layoutScore(best)) { best = c; genes = c.genes.map((g) => g.id); }
+    }
+    const c = build(best.sel, { stage, apex, genes });
+    if (levelOf(growth) === 1) return c;
+    const linked = new Set(RES_IDS.flatMap((res) => c.flow[res].links.flatMap((l) => [l.from.part.id, l.to.part.id])));
+    const levels = {};
+    // Not every part grows in every fight, so about two in three of them have kept up.
+    for (const p of Object.values(c.at)) if ((!p.rules.length || linked.has(p.id)) && rnd() < 0.67) levels[p.id] = levelOf(growth);
+    return build(best.sel, { stage, apex, genes, levels });
+  }
+
+  // Share of fights won against `n` random builds of the creature's own life stage, with k
+  // parts each (every open socket when k is omitted). Opponents carry random genes, and at the
+  // apex stage a random apex part.
+  function winRate(creature, n, seed, k) {
+    const rnd = mulberry32(seed || 7);
+    const stage = creature.stage, open = STAGES[stage].sockets;
+    let wins = 0;
+    for (let i = 0; i < n; i++) {
+      const sel = randomSel(rnd, k, open), used = Object.keys(sel);
+      const foe = build(sel, { stage, apex: used[Math.floor(rnd() * used.length)], genes: randomGenes(rnd, sel, rivalGenes(stage)) });
+      const r = simulate(creature, foe, 1000 + i, false);
+      wins += r.winner === 0 ? 1 : r.winner === -1 ? 0.5 : 0;
+    }
+    return wins / n;
+  }
+
+  // One [part count, strength 0..1, life stage, growth] entry per rival, weakest first. Strength is the
+  // rival's position among 150 sensibly arranged random builds of that size and stage, ranked by win rate.
+  // growth: how much its working parts have grown.
+  const LADDERS = {
+    free: [0.25, 0.4, 0.5, 0.6, 0.7, 0.78, 0.85, 0.91, 0.96, 1].map((q) => [6, q, 3]),
+    draft: [[2, 0.5, 0, 0], [3, 0.45, 0, 0], [3, 0.85, 1, 0], [4, 0.8, 1, 1], [5, 0.75, 1, 1], [5, 0.8, 2, 2], [6, 0.65, 2, 2], [6, 0.8, 2, 3], [6, 0.85, 3, 4], [6, 0.92, 3, 5]],
+  };
+  function makeLadder(spec, seed) {
+    const rnd = mulberry32(seed);
+    const pools = {};
+    return spec.map(([k, q, stage, growth = 0]) => {
+      const key = [k, stage, levelOf(growth)].join('/');
+      if (!pools[key]) {
+        pools[key] = Array.from({ length: 150 }, () => arrangedBuild(rnd, k, stage, growth));
+        for (const c of pools[key]) c.wr = winRate(c, 40, 99, k);
+        pools[key].sort((a, b) => a.wr - b.wr);
+      }
+      return pools[key][Math.floor(q * (pools[key].length - 1))];
+    });
+  }
+
+  // Up to n parts the player does not own yet. owned: { partId: true }.
+  const draftOffer = (owned, rnd, n) => shuffle(PARTS.filter((p) => !owned[p.id]), rnd).slice(0, n);
+
+  return {
+    SOCKETS, SOCKET_IDS, OUTER, TOUCH, fits, STAGES, ADULT, KINGDOMS, TRAITS_OFF, RES, RES_IDS, PARTS, PART_BY_ID, SPILL_DMG, LIMB_HP,
+    describe, ruleText, metabolism, build, geneForm, grown, levelOf, LEVEL_AT, GROW_AT, simulate, autoAim, shuffle, randomSel, randomGenes, arrangedBuild, winRate,
+    mulberry32, LADDERS, makeLadder, draftOffer,
+  };
+});

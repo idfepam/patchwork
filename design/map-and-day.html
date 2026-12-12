@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patchwork Beasts: the run, the day and the map</title>
+<style>
+  body { margin: 0; padding: 32px 24px 48px; background: #fff; color: #2C2C2A; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 500; margin: 40px 0 4px; }
+  p { margin: 0 0 12px; color: #5F5E5A; }
+  svg { display: block; width: 100%; height: auto; margin: 8px 0 0; }
+  svg text { font-family: system-ui, -apple-system, sans-serif; }
+  .th { font-size: 14px; font-weight: 500; fill: #2C2C2A; }
+  .ts { font-size: 12px; fill: #5F5E5A; }
+  .box { fill: #F1EFE8; stroke: #B4B2A9; }
+  .arr { stroke: #888780; stroke-width: 1.5; fill: none; }
+  .c-gray > rect { fill: #F1EFE8; stroke: #5F5E5A; } .c-gray > .th { fill: #444441; }
+  .c-purple > rect { fill: #EEEDFE; stroke: #534AB7; } .c-purple > .th { fill: #3C3489; } .c-purple > .ts { fill: #534AB7; }
+  .c-coral > rect { fill: #FAECE7; stroke: #993C1D; } .c-coral > .th { fill: #712B13; } .c-coral > .ts { fill: #993C1D; }
+  .c-amber > rect, rect.c-amber { fill: #FAEEDA; stroke: #854F0B; } .c-amber > .th { fill: #633806; } .c-amber > .ts { fill: #854F0B; }
+</style>
+</head>
+<body>
+<main>
+<h1>Patchwork Beasts: the run, the day and the map</h1>
+<p>Concept diagrams of the prototype as it plays today (2026-12-12).</p>
+
+<h2>1. A run: ten nights</h2>
+<p>An egg, then ten nights grouped by life stage. Each new stage (nights 3, 6 and 9) opens sockets and brings a new habitat. Three lost nights end the run early.</p>
+<svg viewBox="0 30 680 110" role="img"><title>A run of ten nights</title>
+<g class="c-gray"><rect x="40" y="72" width="60" height="40" rx="4" stroke-width="0.5"/><text class="th" x="70" y="92" text-anchor="middle" dominant-baseline="central">Egg</text></g>
+<g class="c-purple"><rect x="112" y="40" width="100" height="90" rx="8" stroke-width="0.5"/><text class="th" x="162" y="56" text-anchor="middle" dominant-baseline="central">Hatchling</text></g>
+<g class="c-purple"><rect x="224" y="40" width="145" height="90" rx="8" stroke-width="0.5"/><text class="th" x="296.5" y="56" text-anchor="middle" dominant-baseline="central">Juvenile</text></g>
+<g class="c-purple"><rect x="381" y="40" width="145" height="90" rx="8" stroke-width="0.5"/><text class="th" x="453.5" y="56" text-anchor="middle" dominant-baseline="central">Adult</text></g>
+<g class="c-purple"><rect x="538" y="40" width="100" height="90" rx="8" stroke-width="0.5"/><text class="th" x="588" y="56" text-anchor="middle" dominant-baseline="central">Apex</text></g>
+<g class="c-coral"><rect x="120" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="139.5" y="92" text-anchor="middle" dominant-baseline="central">1</text></g>
+<g class="c-coral"><rect x="165" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="184.5" y="92" text-anchor="middle" dominant-baseline="central">2</text></g>
+<g class="c-coral"><rect x="232" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="251.5" y="92" text-anchor="middle" dominant-baseline="central">3</text></g>
+<g class="c-coral"><rect x="277" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="296.5" y="92" text-anchor="middle" dominant-baseline="central">4</text></g>
+<g class="c-coral"><rect x="322" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="341.5" y="92" text-anchor="middle" dominant-baseline="central">5</text></g>
+<g class="c-coral"><rect x="389" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="408.5" y="92" text-anchor="middle" dominant-baseline="central">6</text></g>
+<g class="c-coral"><rect x="434" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="453.5" y="92" text-anchor="middle" dominant-baseline="central">7</text></g>
+<g class="c-coral"><rect x="479" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="498.5" y="92" text-anchor="middle" dominant-baseline="central">8</text></g>
+<g class="c-coral"><rect x="546" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="565.5" y="92" text-anchor="middle" dominant-baseline="central">9</text></g>
+<g class="c-coral"><rect x="591" y="72" width="39" height="40" rx="4" stroke-width="0.5"/><text class="th" x="610.5" y="92" text-anchor="middle" dominant-baseline="central">10</text></g>
+</svg>
+
+<h2>2. One day and its night</h2>
+<p>Every player gets the same day: 4 moves on the map and whatever food they hold at the den, in any order. Each day draws one event (most days are calm; others bring a storm, a blood moon, a migration, a trader and so on) and wounds from the day before are healed. Then the night fight, which moves the run on whether you win or lose.</p>
+<svg viewBox="0 30 680 480" role="img"><title>One day and night</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g><rect class="box" x="220" y="40" width="240" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="58" text-anchor="middle" dominant-baseline="central">Day begins</text><text class="ts" x="340" y="78" text-anchor="middle" dominant-baseline="central">4 moves, today's event drawn</text></g>
+<path d="M300 96 L300 118 L185 118 L185 138" class="arr" marker-end="url(#arrow)"/>
+<path d="M380 96 L380 118 L495 118 L495 138" class="arr" marker-end="url(#arrow)"/>
+<g class="c-purple"><rect x="60" y="140" width="250" height="56" rx="8" stroke-width="0.5"/><text class="th" x="185" y="158" text-anchor="middle" dominant-baseline="central">At the den</text><text class="ts" x="185" y="178" text-anchor="middle" dominant-baseline="central">Spend food: splice, nurse, mend</text></g>
+<g class="c-purple"><rect x="370" y="140" width="250" height="56" rx="8" stroke-width="0.5"/><text class="th" x="495" y="158" text-anchor="middle" dominant-baseline="central">On the map</text><text class="ts" x="495" y="178" text-anchor="middle" dominant-baseline="central">Spend moves: hunt, loot, rest</text></g>
+<line x1="314" y1="168" x2="366" y2="168" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M185 196 L185 218 L300 218 L300 238" class="arr" marker-end="url(#arrow)"/>
+<path d="M495 196 L495 218 L380 218 L380 238" class="arr" marker-end="url(#arrow)"/>
+<g class="c-coral"><rect x="200" y="240" width="280" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="258" text-anchor="middle" dominant-baseline="central">Night fight</text><text class="ts" x="340" y="278" text-anchor="middle" dominant-baseline="central">A rival of the same night</text></g>
+<path d="M300 296 L300 318 L210 318 L210 338" class="arr" marker-end="url(#arrow)"/>
+<path d="M380 296 L380 318 L470 318 L470 338" class="arr" marker-end="url(#arrow)"/>
+<g class="c-coral"><rect x="100" y="340" width="220" height="56" rx="8" stroke-width="0.5"/><text class="th" x="210" y="358" text-anchor="middle" dominant-baseline="central">Win</text><text class="ts" x="210" y="378" text-anchor="middle" dominant-baseline="central">Food, the rival's remains</text></g>
+<g class="c-coral"><rect x="360" y="340" width="220" height="56" rx="8" stroke-width="0.5"/><text class="th" x="470" y="358" text-anchor="middle" dominant-baseline="central">Lose</text><text class="ts" x="470" y="378" text-anchor="middle" dominant-baseline="central">One life lost</text></g>
+<path d="M210 396 L210 418 L300 418 L300 438" class="arr" marker-end="url(#arrow)"/>
+<path d="M470 396 L470 418 L380 418 L380 438" class="arr" marker-end="url(#arrow)"/>
+<g><rect class="box" x="200" y="440" width="280" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="458" text-anchor="middle" dominant-baseline="central">Next day</text><text class="ts" x="340" y="478" text-anchor="middle" dominant-baseline="central">Night 10 or 3 losses: run ends</text></g>
+<text class="ts" x="496" y="468" dominant-baseline="central">↻ next morning</text>
+</svg>
+
+<h2>3. The day's map</h2>
+<p>Your den on the left, places at three distances joined by paths. Each step costs one move. You see what a place holds only once you stand next to it. Lose a fight on the map and you go home: no more travelling today, but no life lost. The mix of places is drawn fresh every day, leaned by the habitat; two lone prey near the den and an elder and a rival's ground far out are always there, and now and then a surprise turns up (an elder wandered close, or a golden carcass). The amber line is one day's route in the Storm Reef.</p>
+<svg viewBox="0 60 680 345" role="img"><title>The day's map with one route</title>
+<text class="ts" x="230" y="80" text-anchor="middle" dominant-baseline="central">Near</text>
+<text class="ts" x="390" y="80" text-anchor="middle" dominant-baseline="central">Further out</text>
+<text class="ts" x="550" y="80" text-anchor="middle" dominant-baseline="central">Far</text>
+<g stroke="#888780" stroke-width="1" opacity="0.6" fill="none">
+<line x1="135" y1="224" x2="165" y2="224"/>
+<line x1="135" y1="236" x2="165" y2="319"/>
+<line x1="295" y1="135" x2="325" y2="218"/>
+<line x1="295" y1="224" x2="325" y2="224"/>
+<line x1="295" y1="313" x2="325" y2="230"/>
+<line x1="295" y1="319" x2="325" y2="319"/>
+<line x1="455" y1="218" x2="485" y2="135"/>
+<line x1="455" y1="319" x2="485" y2="319"/>
+<line x1="455" y1="230" x2="485" y2="224"/>
+</g>
+<g stroke="#EF9F27" stroke-width="3" fill="none" stroke-linecap="round">
+<line x1="135" y1="212" x2="165" y2="129"/>
+<line x1="295" y1="129" x2="325" y2="129"/>
+<line x1="455" y1="129" x2="485" y2="129"/>
+<line x1="550" y1="153" x2="550" y2="200"/>
+</g>
+<g><rect class="box" x="40" y="200" width="95" height="48" rx="8" stroke-width="0.5"/><text class="th" x="87.5" y="217" text-anchor="middle" dominant-baseline="central">Your den</text><text class="ts" x="87.5" y="235" text-anchor="middle" dominant-baseline="central">start</text></g>
+<g class="c-amber"><rect x="165" y="105" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="230" y="122" text-anchor="middle" dominant-baseline="central">Prey</text><text class="ts" x="230" y="140" text-anchor="middle" dominant-baseline="central">move 1</text></g>
+<g><rect class="box" x="165" y="200" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="230" y="217" text-anchor="middle" dominant-baseline="central">Prey</text><text class="ts" x="230" y="235" text-anchor="middle" dominant-baseline="central">young</text></g>
+<g><rect class="box" x="165" y="295" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="230" y="312" text-anchor="middle" dominant-baseline="central">Carcass</text><text class="ts" x="230" y="330" text-anchor="middle" dominant-baseline="central">a part, no fight</text></g>
+<g class="c-amber"><rect x="325" y="105" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="390" y="122" text-anchor="middle" dominant-baseline="central">Grown prey</text><text class="ts" x="390" y="140" text-anchor="middle" dominant-baseline="central">move 2</text></g>
+<g><rect class="box" x="325" y="200" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="390" y="217" text-anchor="middle" dominant-baseline="central">Shelter</text><text class="ts" x="390" y="235" text-anchor="middle" dominant-baseline="central">wounds heal</text></g>
+<g><rect x="325" y="295" width="130" height="48" rx="8" fill="#fff" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/><text class="th" x="390" y="312" text-anchor="middle" dominant-baseline="central">Pack</text><text class="ts" x="390" y="330" text-anchor="middle" dominant-baseline="central">not seen yet</text></g>
+<g class="c-amber"><rect x="485" y="105" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="550" y="122" text-anchor="middle" dominant-baseline="central">Elder's lair</text><text class="ts" x="550" y="140" text-anchor="middle" dominant-baseline="central">move 3</text></g>
+<g class="c-amber"><rect x="485" y="200" width="130" height="48" rx="8" stroke-width="0.5"/><text class="th" x="550" y="217" text-anchor="middle" dominant-baseline="central">Rival's ground</text><text class="ts" x="550" y="235" text-anchor="middle" dominant-baseline="central">move 4</text></g>
+<g><rect x="485" y="295" width="130" height="48" rx="8" fill="#fff" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/><text class="th" x="550" y="312" text-anchor="middle" dominant-baseline="central">Carcass</text><text class="ts" x="550" y="330" text-anchor="middle" dominant-baseline="central">not seen yet</text></g>
+<rect class="c-amber" x="60" y="378" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="82" y="385" dominant-baseline="central">Walked today: 4 moves</text>
+<rect class="box" x="270" y="378" width="14" height="14" rx="3" stroke-width="0.5"/>
+<text class="ts" x="292" y="385" dominant-baseline="central">Seen: contents shown</text>
+<rect x="470" y="378" width="14" height="14" rx="3" fill="#fff" stroke="#888780" stroke-width="1" stroke-dasharray="3 3"/>
+<text class="ts" x="492" y="385" dominant-baseline="central">Not seen yet</text>
+</svg>
+</main>
+</body>
+</html>

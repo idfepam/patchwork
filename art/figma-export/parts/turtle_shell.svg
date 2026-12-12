@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Turtle Shell (Cold-blood, back socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 125,88; pinned today at 125,84. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="turtle_shell"><g transform="translate(125 84)"><g transform="translate(-125 -84)"><path d="M74 92Q125 22 176 92Z" fill="#3f7d4a" stroke="#2c5a35" stroke-width="2"/><path d="M99 90L107 62M125 90V52M151 90L143 62M94 74h62" stroke="#2c5a35" stroke-width="2.5" fill="none"/></g></g></g>
+</svg>

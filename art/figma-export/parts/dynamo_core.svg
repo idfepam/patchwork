@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dynamo Core (Machine, body). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; body anchor 125,97. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="dynamo_core"><rect x="73" y="70" width="104" height="54" rx="16" fill="#7d8a99" stroke="#4a5563" stroke-width="2"/><path d="M90 72v50M160 72v50" stroke="#4a5563" stroke-width="3"/><circle cx="125" cy="97" r="17" fill="#2c3440" stroke="#ffd93b" stroke-width="3"/><path d="M128 85l-9 13h7l-4 11 10-14h-7z" fill="#ffd93b"/></g>
+</svg>

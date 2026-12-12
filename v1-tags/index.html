@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchwork Beasts prototype</title>
+<style>
+  :root {
+    --bg: #14161c; --card: #1d2029; --card2: #262a36; --line: #333848;
+    --text: #e8eaf0; --dim: #9aa1b3; --accent: #f5b942; --good: #5fd08a; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  h1 span { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  main { padding: 0 20px 28px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  #ladder { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+  .pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); }
+  .pip.beaten { background: var(--good); border-color: var(--good); }
+  .pip.current { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 185, 66, .25); }
+
+  #arena { display: grid; grid-template-columns: 1fr 230px 1fr; gap: 14px; padding: 14px; }
+  .fighter { display: flex; gap: 14px; min-width: 0; }
+  .fighter.rival { flex-direction: row-reverse; }
+  .fig { width: 250px; flex: none; }
+  .who { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .name { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .rival .who, .rival .name { text-align: right; }
+  .stage { position: relative; border-radius: 10px; overflow: hidden; background: linear-gradient(#bcd0e0 0 87%, #8fa37a 87%); }
+  .stage svg { display: block; width: 100%; }
+  .hpbar { position: relative; height: 20px; margin-top: 8px; border-radius: 6px; background: #3a2226; overflow: hidden; }
+  .hpfill { position: absolute; inset: 0; width: 100%; background: linear-gradient(#6fe39b, #3fae6c); transition: width .15s; }
+  .hpbar span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 2px #000; }
+  .status { height: 22px; margin-top: 4px; font-size: 12px; color: #c39bff; }
+  .rival .status { text-align: right; }
+  .details { flex: 1; min-width: 0; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { --c: #888; display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--c); border: 1px solid var(--c); white-space: nowrap; }
+  ul.syn { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+  ul.syn li { padding: 4px 8px; border-radius: 6px; background: var(--card2); border-left: 3px solid var(--good); }
+  ul.syn li.conflict { border-left-color: var(--bad); }
+  ul.syn li.none { border-left-color: var(--line); color: var(--dim); }
+  ul.syn b { color: var(--good); }
+  ul.syn li.conflict b { color: var(--bad); }
+  .near { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .stat { background: var(--card2); border-radius: 6px; padding: 3px 8px; }
+  .stat small { display: block; color: var(--dim); font-size: 11px; }
+  .abilities, .partlist { color: var(--dim); font-size: 12px; margin-top: 6px; }
+
+  #center { display: flex; flex-direction: column; gap: 8px; text-align: center; min-width: 0; }
+  #rankline { color: var(--dim); font-size: 13px; }
+  #fight { background: var(--accent); color: #1b1404; border: 0; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 700; }
+  #fight:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 6px; }
+  .row button { flex: 1; }
+  .row button, #test { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+  #result { min-height: 24px; font-size: 16px; font-weight: 700; }
+  #result.win { color: var(--good); } #result.loss { color: var(--bad); }
+  #testout { color: var(--dim); font-size: 12px; min-height: 18px; }
+  #log { list-style: none; margin: 0; padding: 6px 8px; flex: 1; min-height: 150px; max-height: 260px; overflow-y: auto; text-align: left; font-size: 12px; color: var(--dim); background: #171a21; border-radius: 8px; }
+  #log .you { color: #cfe8ff; } #log .foe { color: #ffd5c9; }
+
+  .float { position: absolute; top: 30%; font-weight: 800; font-size: 18px; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 4px #000; animation: rise .9s ease-out forwards; }
+  .float.crit { font-size: 26px; color: #ffd93b; }
+  .float.hit { color: #fff; } .float.poison { color: #b983ff; } .float.thorns { color: #ffb37a; }
+  .float.note { color: #dfe6f5; font-size: 14px; }
+  @keyframes rise { to { transform: translateY(-48px); opacity: 0; } }
+  .lunge0 svg { animation: lunge0 .22s; } .lunge1 svg { animation: lunge1 .22s; }
+  @keyframes lunge0 { 50% { transform: translateX(22px); } }
+  @keyframes lunge1 { 50% { transform: translateX(-22px); } }
+  .hurt svg { animation: hurt .22s; }
+  @keyframes hurt { 30% { filter: brightness(2.2) saturate(.3); transform: translateY(2px); } }
+
+  #builder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .slot { padding: 10px 12px 12px; }
+  .slot h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .part { text-align: left; background: var(--card2); border: 2px solid transparent; border-radius: 8px; padding: 6px 8px; display: grid; gap: 3px; align-content: start; }
+  .part:hover { border-color: var(--line); }
+  .part.on { border-color: var(--accent); background: #2f2a1c; }
+  .part.locked { opacity: .38; cursor: default; }
+  .part.locked:hover { border-color: transparent; }
+  .pname { font-weight: 700; }
+  .pslot { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .preview { font-size: 12px; font-weight: 600; color: var(--good); }
+  .preview .conflict { color: var(--bad); }
+
+  #draft { padding: 12px 14px 14px; border-color: var(--accent); }
+  #draft h2 { margin: 0 0 10px; font-size: 15px; }
+  #draft h2 span { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .offer .part { padding: 10px 12px; border-color: var(--line); }
+  .offer .part:hover { border-color: var(--accent); }
+
+  #hud { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--dim); font-size: 13px; }
+  #lives b { color: var(--bad); letter-spacing: 2px; }
+  #saved button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; color: var(--dim); margin-left: 4px; }
+  .who.ghost { color: #c39bff; }
+  #mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  #mode button { background: none; border: 0; padding: 4px 10px; color: var(--dim); }
+  #mode button.on { background: var(--card2); color: var(--text); }
+  .pdesc { color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 1100px) {
+    #arena { grid-template-columns: 1fr; }
+    #builder, .offer { grid-template-columns: 1fr; }
+    .fighter, .fighter.rival { flex-direction: column; }
+    .rival .who, .rival .name, .rival .status { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Patchwork Beasts <span>prototype: draft parts, build a creature, climb the ladder</span></h1>
+  <div id="hud">
+    <div id="mode"><button data-mode="draft">Draft run</button><button data-mode="free">Free build</button></div>
+    <div id="saved"><span id="savedcount"></span><button id="clear"></button></div>
+    <div id="lives"></div>
+    <div id="ladder"></div>
+  </div>
+</header>
+<main>
+  <section id="arena" class="card">
+    <div class="fighter" id="f0"></div>
+    <div id="center">
+      <div id="rankline"></div>
+      <button id="fight">Fight</button>
+      <div class="row"><button id="speed">Speed 1x</button><button id="skip">Skip</button></div>
+      <div id="result"></div>
+      <button id="test">Test vs 200 random builds</button>
+      <div id="testout"></div>
+      <ol id="log"></ol>
+    </div>
+    <div class="fighter rival" id="f1"></div>
+  </section>
+  <section id="draft" class="card" hidden></section>
+  <section id="builder"></section>
+</main>
+
+<script src="game.js"></script>
+<script>
+const G = Game;
+const $ = (id) => document.getElementById(id);
+
+const TAG_COLOR = {
+  predator: '#ff7b6b', venom: '#b983ff', armored: '#8fb4d9', heavy: '#c99a6b', swift: '#ffb347',
+  aquatic: '#4dd0c4', spiky: '#c5cf6a', flying: '#7cc4ff', electric: '#ffe04d',
+};
+const chip = (tag, n) => `<span class="chip" style="--c:${TAG_COLOR[tag]}">${G.TAGS[tag]}${n ? ' ×' + n : ''}</span>`;
+
+// ---------- creature drawing: plain shapes, one per part ----------
+const limb = (x, svg) => `<g transform="translate(${x} 100)">${svg}</g>`;
+const dots = (pts, fill, stroke) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"${stroke ? ` stroke="${stroke}"` : ''}/>`).join('');
+const spikes = (x0, x1, step, base, tip, fill, stroke) => {
+  let s = '';
+  for (let x = x0; x <= x1; x += step) s += `<path d="M${x - 6} ${base}L${x - 4} ${tip} ${x + 6} ${base}Z" fill="${fill}" stroke="${stroke}"/>`;
+  return s;
+};
+const HEAD = {
+  wolf_head: `<path d="M-8 -12L-4 -36 10 -16Z" fill="#6f747c"/><circle r="19" fill="#8d9199"/><path d="M8 -8L42 4 10 14Z" fill="#8d9199"/><circle cx="40" cy="4" r="3.5" fill="#1b1b1f"/><circle cx="6" cy="-6" r="3" fill="#1b1b1f"/><path d="M16 11l4 6 4-5 4 5 3-5" stroke="#fff" stroke-width="1.5" fill="none"/>`,
+  cobra_head: `<path d="M-10 14Q-8 -10 4 -16" stroke="#4f8f3a" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="-2" cy="-8" rx="15" ry="27" fill="#3f7a2e"/><ellipse cx="10" cy="-18" rx="16" ry="10" fill="#6bb04d"/><circle cx="14" cy="-21" r="2.5" fill="#1b1b1f"/><path d="M25 -16L36 -18M36 -18l5 -4M36 -18l5 3" stroke="#d63031" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  rhino_head: `<ellipse cx="8" cy="2" rx="28" ry="20" fill="#8b8f94"/><path d="M-10 -14l-2 -12 10 6z" fill="#74787d"/><path d="M22 -10L36 -40 36 -2Z" fill="#e8e2d0" stroke="#8a836f"/><path d="M12 -15L19 -30 22 -14Z" fill="#e8e2d0"/><circle cx="6" cy="-4" r="2.8" fill="#1b1b1f"/>`,
+  shark_head: `<path d="M-16 -20Q22 -26 48 2Q22 20 -16 18Z" fill="#6f8ea8"/><path d="M-16 6Q16 12 46 3Q22 20 -16 18Z" fill="#dfe7ee"/><path d="M10 8l4 6 4-6 4 6 4-6 4 5 4-6" stroke="#fff" stroke-width="2" fill="none"/><circle cx="18" cy="-8" r="3" fill="#1b1b1f"/><path d="M-8 -8v12M-2 -8v12" stroke="#4e6a82" stroke-width="2"/>`,
+};
+const BODY = {
+  bear_body: `<ellipse cx="125" cy="97" rx="58" ry="33" fill="#8a5a3b"/><ellipse cx="125" cy="108" rx="40" ry="16" fill="#a06d49" opacity=".6"/>`,
+  turtle_body: `<ellipse cx="125" cy="104" rx="54" ry="22" fill="#d6c56a"/><path d="M70 102Q125 26 180 102Z" fill="#3f7d4a" stroke="#2c5a35" stroke-width="2"/><path d="M97 100L106 70M125 100V62M153 100L144 70M92 82h66" stroke="#2c5a35" stroke-width="2.5" fill="none"/>`,
+  cheetah_body: `<ellipse cx="125" cy="97" rx="56" ry="22" fill="#e3b448"/>` + dots([[95, 90, 3.5], [110, 100, 3.5], [122, 88, 3.5], [138, 98, 3.5], [150, 89, 3.5], [104, 84, 3], [160, 101, 3], [132, 108, 3]], '#5d4410'),
+  porcupine_body: spikes(82, 168, 9, 90, 44, '#3d3229', '#e8e2d0') + `<ellipse cx="125" cy="99" rx="54" ry="27" fill="#6b5b4d"/>`,
+};
+const LIMB = {
+  tiger_claws: `<rect x="-8" y="0" width="16" height="56" rx="7" fill="#e08a2c"/><path d="M-8 16h11M-8 28h11M-8 40h11" stroke="#2b2118" stroke-width="3"/><path d="M-9 56l-2 6 6-4 2 6 4-6 3 6 4-8z" fill="#f4efe6" stroke="#2b2118"/>`,
+  crab_claws: `<path d="M0 8L3 60" stroke="#a93226" stroke-width="6" stroke-linecap="round"/><path d="M0 6Q22 24 36 2" stroke="#c0392b" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M31 2Q40 -26 62 -14L46 -7 62 0Q46 14 31 2Z" fill="#d6452f" stroke="#7d1f15" stroke-width="1.5"/>`,
+  mantis_blades: `<path d="M0 8L2 60" stroke="#4c8f2b" stroke-width="5" stroke-linecap="round"/><path d="M0 6L24 -20 34 30" stroke="#5aa832" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 -8l5 3M29 2l5 3M31 12l5 3" stroke="#2f5d1a" stroke-width="2"/>`,
+  gorilla_arms: `<path d="M0 0Q20 26 6 52" stroke="#2f2f35" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="6" cy="52" r="11" fill="#3b3b43"/>`,
+  kangaroo_legs: `<path d="M0 0Q-24 22 -4 40L-8 56 24 58" stroke="#c49a6c" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  elephant_legs: `<rect x="-13" y="0" width="26" height="60" rx="6" fill="#8e8a86"/><path d="M-10 60a4 4 0 0 1 8 0M2 60a4 4 0 0 1 8 0" fill="#e8e2d0"/>`,
+  frog_legs: `<path d="M0 0Q-28 8 -14 34L8 52 -10 58 24 58" stroke="#4caf50" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  spider_legs: `<path d="M0 6L-18 -14 -28 60M0 8L-7 -8 -11 60M0 8L9 -8 12 60M0 6L20 -14 30 60" stroke="#1c1c22" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
+};
+const TAIL = {
+  scorpion_tail: `<path d="M78 92Q40 92 36 62Q34 36 56 34" stroke="#7a4a21" stroke-width="10" fill="none" stroke-dasharray="9 3"/><path d="M54 27L74 36 56 43Z" fill="#3b2410"/>`,
+  eel_tail: `<path d="M78 92Q58 66 42 92T10 92" stroke="#3d4f73" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M24 50h9l-5 10h8l-14 18 4-13h-7z" fill="#ffd93b" stroke="#b9770e"/>`,
+  croc_tail: `<path d="M80 78L8 106 80 110Z" fill="#4d7a3a"/><path d="M70 82l-4 -9 -4 11M54 88l-4 -9 -4 11M38 94l-4 -8 -3 10" fill="#35592a"/>`,
+  lizard_tail: `<path d="M78 94Q40 96 30 120Q24 142 6 136" stroke="#7fbf5a" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+};
+const EXTRA = {
+  eagle_wings: { front: `<path d="M138 80Q112 14 44 18Q74 36 70 50Q92 46 96 64Q116 58 138 80Z" fill="#7a5230" stroke="#4e3219" stroke-width="2"/><path d="M70 50Q100 44 122 66M52 26Q96 30 128 68" stroke="#4e3219" stroke-width="1.5" fill="none"/>` },
+  bat_wings: { front: `<path d="M138 80Q118 14 48 12Q68 30 62 46Q80 40 86 58Q102 50 108 68Q124 62 138 80Z" fill="#4a3660" stroke="#2b1f3a" stroke-width="2"/><path d="M138 80L48 12M138 80L62 46M138 80L86 58" stroke="#2b1f3a" stroke-width="1.5"/>` },
+  beetle_shell: { front: `<path d="M76 88Q125 24 174 88Z" fill="#1f6b73" stroke="#123b40" stroke-width="2"/><path d="M125 56V88" stroke="#123b40" stroke-width="2"/><path d="M96 72Q108 54 122 52" stroke="#8fe0e8" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>` },
+  hedgehog_spines: { back: spikes(86, 166, 8, 88, 50, '#cdb894', '#6d5d48') },
+  electric_organ: { front: `<path d="M106 54l-9 -9M125 46V32M144 54l9 -9" stroke="#f1c40f" stroke-width="3" stroke-linecap="round"/><circle cx="125" cy="66" r="12" fill="#ffd93b" stroke="#f39c12" stroke-width="3"/><path d="M127 58l-6 9h6l-3 8" stroke="#b9770e" stroke-width="2" fill="none"/>` },
+  toad_skin: { front: dots([[100, 86, 5], [118, 78, 6], [140, 84, 5], [155, 95, 4], [108, 102, 4], [130, 98, 5]], '#86a83a', '#55701f') },
+};
+// Shown for empty slots, so a creature with no parts is a pale blank body.
+const BLANK = {
+  head: `<circle cx="6" r="16" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+  body: `<ellipse cx="125" cy="97" rx="50" ry="24" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+  limb: `<rect x="-6" y="0" width="12" height="60" rx="5" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+};
+function drawCreature(c, flip) {
+  const s = c.sel;
+  const front = limb(160, LIMB[s.front] || BLANK.limb);
+  const hind = limb(94, LIMB[s.hind] || BLANK.limb);
+  const far = (svg) => `<g opacity=".55" transform="translate(-14 -3)">${svg}</g>`;
+  const ex = EXTRA[s.extra] || {};
+  const inner = [
+    `<ellipse cx="125" cy="162" rx="82" ry="7" fill="#000" opacity=".22"/>`,
+    far(hind), far(front), TAIL[s.tail] || '', ex.back || '', BODY[s.body] || BLANK.body, ex.front || '', hind, front,
+    `<g transform="translate(180 74)">${HEAD[s.head] || BLANK.head}</g>`,
+  ].join('');
+  return `<svg viewBox="0 0 260 180">${flip ? `<g transform="translate(260 0) scale(-1 1)">${inner}</g>` : inner}</svg>`;
+}
+
+// ---------- state ----------
+// Draft run: start blank, pick 1 of 3 parts between fights, 3 lives. Free build: every part unlocked.
+const FREE_SEL = { head: 'wolf_head', body: 'bear_body', front: 'tiger_claws', hind: 'elephant_legs', tail: 'lizard_tail', extra: 'eagle_wings' };
+const START_LIVES = 3, OPENING_PICKS = 3;
+let mode = 'draft';
+let sel, owned, lives, picksLeft, offer;
+let me, ladder, rank, phase; // draft | ready | fighting | won | lost | champion | over
+let timer = null, speed = 1;
+
+function nameOf(c) {
+  const word = (slot) => c.parts.find((p) => p.slot === slot)?.name.split(' ')[0];
+  const a = word('head'), b = word('body');
+  if (!a && !b) return c.parts.length ? 'Scrap' : 'Blank';
+  if (!a || !b) return (a || b) + 'ling';
+  return a.slice(0, Math.ceil(a.length / 2)) + b.toLowerCase().slice(Math.floor(b.length / 2));
+}
+
+// Saved builds ("ghosts"): every build you fight with in a draft run is stored with the rival
+// number it fought at, and later runs can meet it at that same spot on the ladder.
+const STORE_KEY = 'patchwork-beasts', GHOST_CHANCE = 0.5, GHOSTS_PER_RANK = 12;
+function loadStore() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE_KEY));
+    const ghosts = data.ghosts.filter((g) => Object.values(g.sel).every((id) => G.PART_BY_ID[id]));
+    return { run: data.run || 0, ghosts };
+  } catch {
+    return { run: 0, ghosts: [] };
+  }
+}
+function saveStore() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* storage blocked: play without saving */ }
+}
+let store = loadStore();
+
+function saveGhost(won) {
+  if (!me.parts.length) return;
+  const key = (sel) => G.SLOTS.map((s) => sel[s.id] || '').join();
+  store.ghosts = store.ghosts.filter((g) => g.rank !== rank || key(g.sel) !== key(me.sel));
+  store.ghosts.push({ sel: { ...me.sel }, rank, won, run: store.run });
+  const here = store.ghosts.filter((g) => g.rank === rank);
+  if (here.length > GHOSTS_PER_RANK) store.ghosts.splice(store.ghosts.indexOf(here[0]), 1);
+  saveStore();
+}
+
+function withGhosts(rivals) {
+  return rivals.map((rival, i) => {
+    const mine = store.ghosts.filter((g) => g.rank === i);
+    if (!mine.length || Math.random() > GHOST_CHANCE) return rival;
+    const ghost = mine[Math.floor(Math.random() * mine.length)];
+    return Object.assign(G.build(ghost.sel), { ghost });
+  });
+}
+
+function newRun() {
+  stopPlayback();
+  ladder = G.makeLadder(G.LADDERS[mode], (Math.random() * 2 ** 31) | 0);
+  rank = 0;
+  if (mode === 'free') {
+    owned = Object.fromEntries(G.PARTS.map((p) => [p.id, true]));
+    sel = { ...FREE_SEL };
+    lives = Infinity;
+    phase = 'ready';
+  } else {
+    ladder = withGhosts(ladder);
+    store.run++;
+    saveStore();
+    owned = {};
+    sel = {};
+    lives = START_LIVES;
+    startDraft(OPENING_PICKS);
+  }
+}
+
+function startDraft(picks) {
+  picksLeft = picks;
+  nextOffer();
+}
+function nextOffer() {
+  offer = picksLeft > 0 ? G.draftOffer(owned, Math.random, 3) : [];
+  phase = offer.length ? 'draft' : 'ready';
+}
+function pick(id) {
+  const part = G.PART_BY_ID[id];
+  owned[id] = true;
+  if (!sel[part.slot]) sel[part.slot] = id; // new parts go straight into an empty slot
+  picksLeft--;
+  nextOffer();
+  render();
+}
+
+// ---------- rendering ----------
+function statsHTML(c) {
+  const s = c.stats;
+  const cells = [
+    ['Health', s.hp], ['Attack', s.atk], ['Attacks/sec', s.spd.toFixed(2)],
+    ['Armor', s.armor], ['Dodge', s.dodge + '%'], ['Crit', s.crit + '%'],
+  ];
+  if (s.poison) cells.push(['Poison/hit', s.poison]);
+  if (s.shock) cells.push(['Shock/hit', s.shock]);
+  if (s.thorns) cells.push(['Thorns', s.thorns]);
+  if (s.regen) cells.push(['Regen/sec', s.regen]);
+  if (s.lifesteal) cells.push(['Lifesteal', s.lifesteal + '%']);
+  const special = {};
+  for (const k of ['charge', 'frenzy', 'stunEvery', 'kickEvery', 'secondWind', 'toxicSkin', 'slow', 'stunImmune']) if (s[k]) special[k] = s[k];
+  let abilities = G.describe(special);
+  if (s.critMult > 2) abilities += (abilities ? ', ' : '') + `crits deal ${s.critMult}x damage`;
+  return `<div class="stats">${cells.map(([k, v]) => `<div class="stat"><small>${k}</small>${v}</div>`).join('')}</div>` +
+    (abilities ? `<div class="abilities">Also: ${abilities}</div>` : '');
+}
+
+function nearHTML(c) {
+  const near = [];
+  for (const tag in G.TAG_SYNERGIES) {
+    const next = G.TAG_SYNERGIES[tag][c.counts[tag] + 1];
+    if (next && c.counts[tag] >= 1) near.push(`${next[0]} (${G.TAGS[tag]})`);
+  }
+  return near.length ? `<div class="near">One part away: ${near.join(', ')}</div>` : '';
+}
+
+function fighterHTML(c, i) {
+  const tags = Object.keys(c.counts).filter((t) => c.counts[t]).sort((a, b) => c.counts[b] - c.counts[a]);
+  const syn = c.synergies.length
+    ? c.synergies.map((s) => `<li class="${s.kind}"><b>${s.name}</b> ${s.text}</li>`).join('')
+    : `<li class="none">No synergies yet. Combine parts that share a tag.</li>`;
+  return `
+    <div class="fig">
+      <div class="who${c.ghost ? ' ghost' : ''}">${!i ? 'Your creature' : c.ghost ? `Your build from run ${c.ghost.run} (${c.ghost.won ? 'won' : 'lost'} here)` : 'Rival'}</div>
+      <div class="name">${nameOf(c)}</div>
+      <div class="stage" id="stage${i}">${drawCreature(c, i === 1)}</div>
+      <div class="hpbar"><div class="hpfill" id="hp${i}"></div><span id="hptxt${i}"></span></div>
+      <div class="status" id="status${i}"></div>
+    </div>
+    <div class="details">
+      <div class="chips">${tags.map((t) => chip(t, c.counts[t])).join('')}</div>
+      <ul class="syn">${syn}</ul>
+      ${i ? '' : nearHTML(c)}
+      ${statsHTML(c)}
+      ${i ? `<div class="partlist">${c.parts.map((p) => p.name).join(' · ')}</div>` : ''}
+    </div>`;
+}
+
+function setHP(i, hp, max, poison) {
+  $('hp' + i).style.width = Math.max(0, (hp / max) * 100) + '%';
+  $('hptxt' + i).textContent = `${Math.max(0, Math.ceil(hp))} / ${max}`;
+  $('status' + i).textContent = poison > 0 ? `Poison ${poison}` : '';
+}
+
+function renderBuilder() {
+  $('builder').innerHTML = G.SLOTS.map((slot) => `
+    <div class="slot card"><h3>${slot.name}</h3><div class="parts">${
+      G.PARTS.filter((p) => p.slot === slot.id).map((p) => `
+        <button class="part${sel[slot.id] === p.id ? ' on' : ''}${owned[p.id] ? '' : ' locked'}" data-slot="${slot.id}" data-id="${p.id}"${owned[p.id] ? '' : ' disabled'}>
+          <span class="pname">${p.name}</span>
+          <span class="chips">${p.tags.map((t) => chip(t)).join('')}</span>
+          <span class="pdesc">${G.describe(p.stats)}</span>
+        </button>`).join('')
+    }</div></div>`).join('');
+}
+
+function renderDraft() {
+  const el = $('draft');
+  el.hidden = phase !== 'draft';
+  if (el.hidden) return;
+  const have = new Set(me.synergies.map((s) => s.name));
+  el.innerHTML = `<h2>Pick a part to keep<span>${picksLeft > 1 ? picksLeft + ' picks left' : 'last pick before the fight'}</span></h2>
+    <div class="offer">${offer.map((p) => {
+      const slot = G.SLOTS.find((s) => s.id === p.slot).name;
+      const current = G.PART_BY_ID[sel[p.slot]];
+      const gained = G.build({ ...sel, [p.slot]: p.id }).synergies.filter((s) => !have.has(s.name));
+      return `
+        <button class="part" data-pick="${p.id}">
+          <span class="pslot">${slot} · ${current ? 'you use ' + current.name : 'empty slot'}</span>
+          <span class="pname">${p.name}</span>
+          <span class="chips">${p.tags.map((t) => chip(t)).join('')}</span>
+          <span class="pdesc">${G.describe(p.stats)}</span>
+          <span class="preview">${gained.map((s) => `<span class="${s.kind}">${s.kind === 'conflict' ? 'Causes' : 'Unlocks'} ${s.name}</span>`).join(' · ')}</span>
+        </button>`;
+    }).join('')}</div>`;
+}
+
+function render() {
+  me = G.build(sel);
+  const rival = ladder[rank];
+  $('f0').innerHTML = fighterHTML(me, 0);
+  $('f1').innerHTML = fighterHTML(rival, 1);
+  setHP(0, me.stats.hp, me.stats.hp, 0);
+  setHP(1, rival.stats.hp, rival.stats.hp, 0);
+  $('ladder').innerHTML = 'Ladder ' + ladder.map((_, i) => `<span class="pip${i < rank || phase === 'champion' ? ' beaten' : i === rank ? ' current' : ''}"></span>`).join('');
+  $('rankline').textContent = `Rival ${rank + 1} of ${ladder.length}`;
+  $('log').innerHTML = '';
+  $('testout').textContent = '';
+  $('lives').innerHTML = mode === 'draft' ? `Lives <b>${'♥'.repeat(lives)}</b>${'♡'.repeat(START_LIVES - lives)}` : '';
+  $('saved').hidden = mode !== 'draft';
+  $('savedcount').textContent = `Saved builds ${store.ghosts.length}`;
+  $('clear').textContent = 'Clear';
+  delete $('clear').dataset.armed;
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  renderDraft();
+  renderBuilder();
+  renderControls();
+}
+
+function renderControls() {
+  const fight = $('fight'), result = $('result');
+  const draft = mode === 'draft';
+  fight.disabled = phase === 'fighting' || phase === 'draft';
+  fight.textContent = {
+    draft: 'Pick a part first', ready: 'Fight', fighting: 'Fighting…', won: 'Next rival',
+    lost: draft ? 'Pick a part and retry' : 'Fight again', champion: 'New run', over: 'New run',
+  }[phase];
+  result.className = phase === 'won' || phase === 'champion' ? 'win' : phase === 'lost' || phase === 'over' ? 'loss' : '';
+  result.textContent = {
+    won: 'Victory!', champion: 'Ladder cleared!',
+    lost: draft ? `Defeat. ${lives} ${lives === 1 ? 'life' : 'lives'} left.` : 'Defeat. Adjust your build.',
+    over: `Out of lives at rival ${rank + 1}.`,
+  }[phase] || '';
+}
+
+// ---------- battle playback ----------
+function float(i, text, cls) {
+  const el = document.createElement('span');
+  el.className = 'float ' + cls;
+  el.textContent = text;
+  el.style.left = 30 + Math.random() * 40 + '%';
+  el.addEventListener('animationend', () => el.remove());
+  $('stage' + i).appendChild(el);
+}
+function flash(i, cls) {
+  const st = $('stage' + i);
+  st.classList.remove('lunge0', 'lunge1', 'hurt');
+  void st.offsetWidth; // restart the animation
+  st.classList.add(cls);
+}
+function logLine(i, text) {
+  const li = document.createElement('li');
+  li.className = i === 0 ? 'you' : 'foe';
+  li.textContent = text;
+  $('log').prepend(li);
+}
+
+function show(e, fighters) {
+  const who = (i) => (i === 0 ? 'You' : 'Rival');
+  const t = e.t.toFixed(1) + 's ';
+  for (let i = 0; i < 2; i++) setHP(i, e.hp[i], fighters[i].stats.hp, e.poison[i]);
+  if (e.type === 'hit') {
+    flash(e.who, 'lunge' + e.who);
+    flash(1 - e.who, 'hurt');
+    float(1 - e.who, '-' + e.dmg, e.crit ? 'crit' : 'hit');
+    const notes = [e.crit && 'crit', e.kick && 'double kick', e.stun && 'stun'].filter(Boolean).join(', ');
+    logLine(e.who, `${t}${who(e.who)} hit for ${e.dmg}${notes ? ' (' + notes + ')' : ''}`);
+  } else if (e.type === 'miss') {
+    flash(e.who, 'lunge' + e.who);
+    float(1 - e.who, 'dodge', 'note');
+    logLine(e.who, `${t}${who(e.who)} missed`);
+  } else if (e.type === 'poison') {
+    float(e.who, '-' + e.dmg, 'poison');
+    logLine(1 - e.who, `${t}Poison dealt ${e.dmg} to ${who(e.who).toLowerCase()}`);
+  } else if (e.type === 'thorns') {
+    float(e.who, '-' + e.dmg, 'thorns');
+    logLine(1 - e.who, `${t}Thorns dealt ${e.dmg} to ${who(e.who).toLowerCase()}`);
+  } else if (e.type === 'fatigue') {
+    float(e.who, '-' + e.dmg, 'note');
+  } else if (e.type === 'wind') {
+    float(e.who, 'second wind', 'note');
+    logLine(e.who, `${t}${who(e.who)} survived a killing blow`);
+  }
+}
+
+function stopPlayback() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function startFight() {
+  const fighters = [me, ladder[rank]];
+  const res = G.simulate(me, ladder[rank], (Math.random() * 2 ** 31) | 0, true);
+  render();
+  phase = 'fighting';
+  renderControls();
+  let i = 0, t = 0, last = performance.now();
+  const finish = () => {
+    stopPlayback();
+    if (mode === 'draft') {
+      saveGhost(res.winner === 0);
+      $('savedcount').textContent = `Saved builds ${store.ghosts.length}`;
+    }
+    if (res.winner === 0) phase = rank === ladder.length - 1 ? 'champion' : 'won';
+    else phase = --lives > 0 ? 'lost' : 'over';
+    if (res.winner === -1) logLine(1, 'Draw: counts as a loss');
+    $('lives').innerHTML = mode === 'draft' ? `Lives <b>${'♥'.repeat(lives)}</b>${'♡'.repeat(START_LIVES - lives)}` : '';
+    renderControls();
+    if (phase === 'champion') $('ladder').querySelectorAll('.pip').forEach((p) => (p.className = 'pip beaten'));
+  };
+  timer = setInterval(() => {
+    const now = performance.now();
+    t += ((now - last) / 1000) * speed;
+    last = now;
+    while (i < res.events.length && res.events[i].t <= t) show(res.events[i++], fighters);
+    if (i >= res.events.length) finish();
+  }, 33);
+  $('skip').onclick = () => { if (timer) t = Infinity; };
+}
+
+// ---------- input ----------
+$('fight').onclick = () => {
+  if (phase === 'ready' || (phase === 'lost' && mode === 'free')) return startFight();
+  if (phase === 'won') rank++;
+  if (phase === 'champion' || phase === 'over') newRun();
+  else if (mode === 'draft') startDraft(1);
+  else phase = 'ready';
+  render();
+};
+$('speed').onclick = () => {
+  speed = speed === 1 ? 3 : 1;
+  $('speed').textContent = `Speed ${speed}x`;
+};
+$('test').onclick = () => {
+  const wr = G.winRate(me, 200, (Math.random() * 2 ** 31) | 0);
+  $('testout').textContent = `Wins ${Math.round(wr * 100)}% of fights against random builds`;
+};
+$('builder').onclick = (ev) => {
+  const btn = ev.target.closest('.part');
+  if (!btn || btn.disabled || (phase !== 'ready' && phase !== 'draft')) return;
+  const { slot, id } = btn.dataset;
+  if (sel[slot] === id) delete sel[slot]; // click the equipped part to take it off
+  else sel[slot] = id;
+  render();
+};
+$('draft').onclick = (ev) => {
+  const btn = ev.target.closest('[data-pick]');
+  if (btn) pick(btn.dataset.pick);
+};
+$('clear').onclick = (ev) => {
+  const btn = ev.target;
+  if (!btn.dataset.armed) { btn.dataset.armed = 1; btn.textContent = 'Really clear?'; return; }
+  store.ghosts = [];
+  saveStore();
+  render();
+};
+$('mode').onclick = (ev) => {
+  const next = ev.target.dataset.mode;
+  if (!next || next === mode) return;
+  mode = next;
+  newRun();
+  render();
+};
+
+newRun();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bloodroot Vines (Plant, back socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 125,88; pinned today at 125,84. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="bloodroot"><g transform="translate(125 84)"><g transform="translate(-125 -84)"><path d="M100 84Q84 50 104 32M125 80Q132 46 118 24M150 84Q170 56 156 34" stroke="#4e8a3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 60q-12 -4 -14 -14q12 2 14 14zM130 52q12 -6 20 0q-10 8 -20 0zM164 60q12 -2 16 -12q-12 0 -16 12z" fill="#5fa046"/><circle cx="104" cy="32" r="6" fill="#c0392b" stroke="#7d1f15"/><circle cx="118" cy="24" r="6" fill="#c0392b" stroke="#7d1f15"/><circle cx="156" cy="34" r="6" fill="#c0392b" stroke="#7d1f15"/></g></g></g>
+</svg>

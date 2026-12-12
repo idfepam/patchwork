@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cobra Head (Cold-blood, head socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 168,82; pinned today at 180,74. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="cobra_head"><g transform="translate(180 74)"><path d="M-10 14Q-8 -10 4 -16" stroke="#4f8f3a" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="-2" cy="-8" rx="15" ry="27" fill="#3f7a2e"/><ellipse cx="10" cy="-18" rx="16" ry="10" fill="#6bb04d"/><circle cx="14" cy="-21" r="2.5" fill="#1b1b1f"/><path d="M25 -16L36 -18M36 -18l5 -4M36 -18l5 3" stroke="#d63031" stroke-width="2" fill="none" stroke-linecap="round"/></g></g>
+</svg>

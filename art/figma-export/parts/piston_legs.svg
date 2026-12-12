@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Piston Legs (Machine, hind socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 94,98; pinned today at 94,100. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="piston_legs"><g transform="translate(94 100)"><rect x="-7" y="0" width="14" height="30" rx="3" fill="#7d8a99" stroke="#4a5563"/><rect x="-4" y="28" width="8" height="26" fill="#c8d0da" stroke="#4a5563"/><rect x="-11" y="52" width="24" height="8" rx="3" fill="#4a5563"/><circle cy="6" r="4" fill="#ffd93b"/></g></g>
+</svg>

@@ -1,0 +1,1057 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "art/ART-DIRECTION.md",
+  "note": "All 30 parts are placeholders: they follow the joint contract but not yet the per-kingdom style in the brief. technical_checks_passed stays false until a part is redrawn to the brief and approved.",
+  "assets": [
+    {
+      "id": "wolf_head",
+      "role": "Wolf Head (Beast, head part)",
+      "path": "index.html#HEAD.wolf_head",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "neck joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "cobra_head",
+      "role": "Cobra Head (Cold-blood, head part)",
+      "path": "index.html#HEAD.cobra_head",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "neck joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "angler_head",
+      "role": "Anglerfish Head (Sea, head part)",
+      "path": "index.html#HEAD.angler_head",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "neck joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "lamprey_mouth",
+      "role": "Lamprey Mouth (Sea, head part)",
+      "path": "index.html#HEAD.lamprey_mouth",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "neck joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "flytrap_head",
+      "role": "Flytrap Head (Plant, head part)",
+      "path": "index.html#HEAD.flytrap_head",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "neck joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "bear_body",
+      "role": "Bear Body (Beast, core part)",
+      "path": "index.html#BODY.bear_body",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "body centre (125,97)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "toad_body",
+      "role": "Toad Body (Cold-blood, core part)",
+      "path": "index.html#BODY.toad_body",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "body centre (125,97)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "dynamo_core",
+      "role": "Dynamo Core (Machine, core part)",
+      "path": "index.html#BODY.dynamo_core",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "body centre (125,97)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "fungal_trunk",
+      "role": "Fungal Trunk (Fungus, core part)",
+      "path": "index.html#BODY.fungal_trunk",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "body centre (125,97)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "tiger_claws",
+      "role": "Tiger Claws (Beast, front part)",
+      "path": "index.html#LIMB.tiger_claws",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "shrimp_claw",
+      "role": "Pistol Shrimp Claw (Sea, front part)",
+      "path": "index.html#LIMB.shrimp_claw",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mantis_blades",
+      "role": "Mantis Blades (Bug, front part)",
+      "path": "index.html#LIMB.mantis_blades",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "gorilla_arms",
+      "role": "Gorilla Arms (Beast, front part)",
+      "path": "index.html#LIMB.gorilla_arms",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "morel_club",
+      "role": "Morel Club (Fungus, front part)",
+      "path": "index.html#LIMB.morel_club",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "frog_legs",
+      "role": "Frog Legs (Cold-blood, hind part)",
+      "path": "index.html#LIMB.frog_legs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "elephant_legs",
+      "role": "Elephant Legs (Beast, hind part)",
+      "path": "index.html#LIMB.elephant_legs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "spider_legs",
+      "role": "Spider Legs (Bug, hind part)",
+      "path": "index.html#LIMB.spider_legs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "piston_legs",
+      "role": "Piston Legs (Machine, hind part)",
+      "path": "index.html#LIMB.piston_legs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "root_legs",
+      "role": "Root Legs (Plant, hind part)",
+      "path": "index.html#LIMB.root_legs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "hip joint (0,0)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "scorpion_tail",
+      "role": "Scorpion Tail (Bug, tail part)",
+      "path": "index.html#TAIL.scorpion_tail",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "rump (78,92)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "eel_tail",
+      "role": "Eel Tail (Sea, tail part)",
+      "path": "index.html#TAIL.eel_tail",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "rump (78,92)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "croc_tail",
+      "role": "Crocodile Tail (Cold-blood, tail part)",
+      "path": "index.html#TAIL.croc_tail",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "rump (78,92)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "lizard_tail",
+      "role": "Lizard Tail (Cold-blood, tail part)",
+      "path": "index.html#TAIL.lizard_tail",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "rump (78,92)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "eagle_wings",
+      "role": "Eagle Wings (Beast, back part)",
+      "path": "index.html#EXTRA.eagle_wings",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "venom_sacs",
+      "role": "Venom Sacs (Cold-blood, back part)",
+      "path": "index.html#EXTRA.venom_sacs",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "bloodroot",
+      "role": "Bloodroot Vines (Plant, back part)",
+      "path": "index.html#EXTRA.bloodroot",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "tesla_spines",
+      "role": "Tesla Spines (Machine, back part)",
+      "path": "index.html#EXTRA.tesla_spines",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "puffball",
+      "role": "Puffball Spores (Fungus, back part)",
+      "path": "index.html#EXTRA.puffball",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "turtle_shell",
+      "role": "Turtle Shell (Cold-blood, back part)",
+      "path": "index.html#EXTRA.turtle_shell",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "jelly_tendrils",
+      "role": "Jellyfish Tendrils (Sea, back part)",
+      "path": "index.html#EXTRA.jelly_tendrils",
+      "status": "placeholder",
+      "technical": {
+        "dimensions": "drawn in a 260x180 creature frame",
+        "alpha": true,
+        "anchor": "top of back (125,84)",
+        "frames": 1,
+        "filtering": "vector"
+      },
+      "visual_locks": [
+        "faces right",
+        "joint at the anchor",
+        "flat fills",
+        "light from above",
+        "no outline of its own"
+      ],
+      "source": {
+        "kind": "authored",
+        "url_or_tool": "hand-written SVG, written by Claude (AI assistant) in this project",
+        "creator": "project",
+        "created_at": "2026-12-11",
+        "license": "project-owned",
+        "attribution": "",
+        "prompt_or_source_record": "drawn in code; no image-generation model and no outside source"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Jellyfish Tendrils (Sea, back socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 125,88; pinned today at 125,84. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="jelly_tendrils"><g transform="translate(125 84)"><g transform="translate(-125 -84)"><path d="M98 76Q125 30 152 76Z" fill="#9ad7ff" opacity=".85" stroke="#5aa9d6" stroke-width="2"/><path d="M106 76q-6 18 2 34M120 76q6 20 -2 40M134 76q-6 18 4 36M146 76q6 16 0 30" stroke="#7cc4ff" stroke-width="2.5" fill="none" opacity=".9"/></g></g></g>
+</svg>

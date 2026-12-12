@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Joint template for Patchwork Beasts. Socket table and rules from art/ART-DIRECTION.md; mound radii and skin reach from MOUND and REACH in index.html. 1 unit = 1 px at fight size. Shown at 3x. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -60 580 340" width="1740" height="1020">
+<rect x="-160" y="-60" width="580" height="340" fill="#f6f4ee"/>
+<text x="-150" y="-44" font-family="Inter, Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#22262b">Joint template</text>
+<text x="-150" y="-35" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#6b7480">Patchwork Beasts. 1 unit = 1 px at fight size. Facing right.</text>
+<text x="-150" y="-28" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#6b7480">From art/ART-DIRECTION.md and index.html, 2026-12-11.</text>
+<g id="creature-frame">
+  <rect x="0" y="0" width="260" height="180" fill="#fff" stroke="#6b7480" stroke-width=".5"/>
+  <text x="2" y="187" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#6b7480">creature frame 260 x 180 (a whole creature is about 250 x 175)</text>
+  <path id="ground-line" d="M0 160H260" stroke="#6b7480" stroke-width=".4" stroke-dasharray="3 2"/>
+  <text x="258" y="158" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="4.5" fill="#6b7480">ground: feet end at y 160</text>
+  <ellipse id="ground-shadow" cx="125" cy="162" rx="82" ry="7" fill="#000" opacity=".1"/>
+  <g id="scale-bar"><path d="M8 172H58M8 170V174M58 170V174" stroke="#22262b" stroke-width=".5" fill="none"/><text x="62" y="174" font-family="Inter, Helvetica, Arial, sans-serif" font-size="4.5" fill="#22262b">50 px</text></g>
+</g>
+<g id="body-outlines">
+  <ellipse id="bear_body-outline" cx="125" cy="97" rx="58" ry="33" fill="#e9e5da" stroke="#22262b" stroke-width=".8"/>
+  <ellipse id="toad_body-outline" cx="125" cy="99" rx="55" ry="29" fill="none" stroke="#6b7480" stroke-width=".4" stroke-dasharray="3 2"/>
+  <rect id="dynamo_core-outline" x="73" y="70" width="104" height="54" rx="16" fill="none" stroke="#6b7480" stroke-width=".4" stroke-dasharray="1 1.5"/>
+  <ellipse id="fungal_trunk-outline" cx="125" cy="100" rx="54" ry="25" fill="none" stroke="#6b7480" stroke-width=".4" stroke-dasharray="5 2"/>
+  <g id="body-anchor"><path d="M121 97H129M125 93V101" stroke="#6b7480" stroke-width=".5"/><circle cx="125" cy="97" r="1" fill="#6b7480"/></g>
+  <text x="125" y="139" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="4.5" fill="#6b7480">grey cross: body anchor 125, 97</text>
+  <text x="125" y="146" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="4.5" fill="#6b7480">solid: Bear. dashed: Toad, Dynamo, Fungal Trunk</text>
+</g>
+<g id="sockets">
+<g id="socket-head">
+  <circle id="head-skin-reach" cx="168" cy="82" r="20" fill="none" stroke="#2d7dd2" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
+  <circle id="head-no-detail-zone" cx="168" cy="82" r="14" fill="#d63031" fill-opacity=".06" stroke="#d63031" stroke-width=".5" stroke-dasharray="2.5 1.5"/>
+  <ellipse id="head-mound" cx="168" cy="82" rx="15" ry="14" fill="#b0338f" fill-opacity=".1" stroke="#b0338f" stroke-width=".6"/>
+  <g id="head-root-12px"><path d="M168 82L178.0 75.4" stroke="#1a7f4b" stroke-width="1"/><path d="M176.3 72.9L179.6 77.9" stroke="#1a7f4b" stroke-width=".7"/></g>
+  <path id="head-pinned-today" d="M178 72L182 76M178 76L182 72" stroke="#8a8f98" stroke-width=".6"/>
+  <g id="head-joint-point"><path d="M165 82H171M168 79V85" stroke="#22262b" stroke-width=".5"/><circle cx="168" cy="82" r="1" fill="#22262b"/></g>
+  <path d="M168 82L275 43" stroke="#6b7480" stroke-width=".3"/>
+  <text x="278" y="40" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">HEAD<tspan font-weight="400"> joint 168, 82</tspan></text>
+  <text x="278" y="47" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#b0338f">mound 30 x 28 px (radii 15 x 14)</text>
+  <text x="278" y="53" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#2d7dd2">body skin runs up 20 px</text>
+  <text x="278" y="59" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#1a7f4b">neck: plain, 12 px or longer</text>
+</g>
+<g id="socket-front">
+  <circle id="front-skin-reach" cx="160" cy="98" r="24" fill="none" stroke="#2d7dd2" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
+  <circle id="front-no-detail-zone" cx="160" cy="98" r="14" fill="#d63031" fill-opacity=".06" stroke="#d63031" stroke-width=".5" stroke-dasharray="2.5 1.5"/>
+  <ellipse id="front-mound" cx="160" cy="98" rx="13" ry="13" fill="#b0338f" fill-opacity=".1" stroke="#b0338f" stroke-width=".6"/>
+  <g id="front-root-12px"><path d="M160 98L160.0 110.0" stroke="#1a7f4b" stroke-width="1"/><path d="M163.0 110.0L157.0 110.0" stroke="#1a7f4b" stroke-width=".7"/></g>
+  <path id="front-pinned-today" d="M158 98L162 102M158 102L162 98" stroke="#8a8f98" stroke-width=".6"/>
+  <g id="front-joint-point"><path d="M157 98H163M160 95V101" stroke="#22262b" stroke-width=".5"/><circle cx="160" cy="98" r="1" fill="#22262b"/></g>
+  <path d="M160 98L275 115" stroke="#6b7480" stroke-width=".3"/>
+  <text x="278" y="112" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">FRONT<tspan font-weight="400"> joint 160, 98</tspan></text>
+  <text x="278" y="119" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#b0338f">mound 26 x 26 px (radii 13 x 13)</text>
+  <text x="278" y="125" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#2d7dd2">body skin runs up 24 px</text>
+  <text x="278" y="131" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#1a7f4b">shoulder: plain, 12 px or longer</text>
+</g>
+<g id="socket-hind">
+  <circle id="hind-skin-reach" cx="94" cy="98" r="24" fill="none" stroke="#2d7dd2" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
+  <circle id="hind-no-detail-zone" cx="94" cy="98" r="14" fill="#d63031" fill-opacity=".06" stroke="#d63031" stroke-width=".5" stroke-dasharray="2.5 1.5"/>
+  <ellipse id="hind-mound" cx="94" cy="98" rx="13" ry="13" fill="#b0338f" fill-opacity=".1" stroke="#b0338f" stroke-width=".6"/>
+  <g id="hind-root-12px"><path d="M94 98L94.0 110.0" stroke="#1a7f4b" stroke-width="1"/><path d="M97.0 110.0L91.0 110.0" stroke="#1a7f4b" stroke-width=".7"/></g>
+  <path id="hind-pinned-today" d="M92 98L96 102M92 102L96 98" stroke="#8a8f98" stroke-width=".6"/>
+  <g id="hind-joint-point"><path d="M91 98H97M94 95V101" stroke="#22262b" stroke-width=".5"/><circle cx="94" cy="98" r="1" fill="#22262b"/></g>
+  <path d="M94 98L-15 141" stroke="#6b7480" stroke-width=".3"/>
+  <text x="-18" y="138" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">HIND<tspan font-weight="400"> joint 94, 98</tspan></text>
+  <text x="-18" y="145" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#b0338f">mound 26 x 26 px (radii 13 x 13)</text>
+  <text x="-18" y="151" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#2d7dd2">body skin runs up 24 px</text>
+  <text x="-18" y="157" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#1a7f4b">hip: plain, 12 px or longer</text>
+</g>
+<g id="socket-tail">
+  <circle id="tail-skin-reach" cx="84" cy="93" r="28" fill="none" stroke="#2d7dd2" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
+  <circle id="tail-no-detail-zone" cx="84" cy="93" r="14" fill="#d63031" fill-opacity=".06" stroke="#d63031" stroke-width=".5" stroke-dasharray="2.5 1.5"/>
+  <ellipse id="tail-mound" cx="84" cy="93" rx="14" ry="11" fill="#b0338f" fill-opacity=".1" stroke="#b0338f" stroke-width=".6"/>
+  <g id="tail-root-12px"><path d="M84 93L72.0 93.0" stroke="#1a7f4b" stroke-width="1"/><path d="M72.0 96.0L72.0 90.0" stroke="#1a7f4b" stroke-width=".7"/></g>
+  <path id="tail-pinned-today" d="M76 90L80 94M76 94L80 90" stroke="#8a8f98" stroke-width=".6"/>
+  <g id="tail-joint-point"><path d="M81 93H87M84 90V96" stroke="#22262b" stroke-width=".5"/><circle cx="84" cy="93" r="1" fill="#22262b"/></g>
+  <path d="M84 93L-15 65" stroke="#6b7480" stroke-width=".3"/>
+  <text x="-18" y="62" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">TAIL<tspan font-weight="400"> joint 84, 93</tspan></text>
+  <text x="-18" y="69" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#b0338f">mound 28 x 22 px (radii 14 x 11)</text>
+  <text x="-18" y="75" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#2d7dd2">body skin runs up 28 px</text>
+  <text x="-18" y="81" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#1a7f4b">tail root: plain, 12 px or longer</text>
+</g>
+<g id="socket-back">
+  <circle id="back-skin-reach" cx="125" cy="88" r="24" fill="none" stroke="#2d7dd2" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
+  <circle id="back-no-detail-zone" cx="125" cy="88" r="14" fill="#d63031" fill-opacity=".06" stroke="#d63031" stroke-width=".5" stroke-dasharray="2.5 1.5"/>
+  <ellipse id="back-mound" cx="125" cy="88" rx="22" ry="6" fill="#b0338f" fill-opacity=".1" stroke="#b0338f" stroke-width=".6"/>
+  <g id="back-root-12px"><path d="M125 88L125.0 76.0" stroke="#1a7f4b" stroke-width="1"/><path d="M122.0 76.0L128.0 76.0" stroke="#1a7f4b" stroke-width=".7"/></g>
+  <path id="back-pinned-today" d="M123 82L127 86M123 86L127 82" stroke="#8a8f98" stroke-width=".6"/>
+  <g id="back-joint-point"><path d="M122 88H128M125 85V91" stroke="#22262b" stroke-width=".5"/><circle cx="125" cy="88" r="1" fill="#22262b"/></g>
+  <path d="M125 88L125 -8" stroke="#6b7480" stroke-width=".3"/>
+  <text x="125" y="-28" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">BACK<tspan font-weight="400"> joint 125, 88</tspan></text>
+  <text x="125" y="-21" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#b0338f">mound 44 x 12 px (radii 22 x 6)</text>
+  <text x="125" y="-15" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#2d7dd2">body skin runs up 24 px</text>
+  <text x="125" y="-9" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#1a7f4b">stalk: plain, 12 px or longer</text>
+</g>
+</g>
+<g id="legend">
+  <text x="-150" y="199" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">Key</text>
+  <rect x="-150" y="203" width="6" height="6" rx="1" fill="#22262b"/><text x="-140" y="208.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">Joint point: the part's root sits here.</text>
+  <rect x="-150" y="212" width="6" height="6" rx="1" fill="#b0338f"/><text x="-140" y="217.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">Mound: body flesh that covers the seam. The root is no wider than this.</text>
+  <rect x="-150" y="221" width="6" height="6" rx="1" fill="#d63031"/><text x="-140" y="226.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">No-detail zone, 14 px: no faces, claws, eyes or markings inside.</text>
+  <rect x="-150" y="230" width="6" height="6" rx="1" fill="#1a7f4b"/><text x="-140" y="235.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">Root, 12 px or longer: plain, tapers into the joint. Character starts after it.</text>
+  <rect x="-150" y="239" width="6" height="6" rx="1" fill="#2d7dd2"/><text x="-140" y="244.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">Skin reach: body colour fades out along the part by this distance.</text>
+  <rect x="-150" y="248" width="6" height="6" rx="1" fill="#8a8f98"/><text x="-140" y="253.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">X = where today's drawing is pinned (AT in index.html). It is not the joint.</text>
+  <text x="140" y="199" font-family="Inter, Helvetica, Arial, sans-serif" font-size="6" font-weight="700" fill="#22262b">Rules every part follows</text>
+  <text x="140" y="208.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">1. One outline around the whole animal, 1.6 px, in the body's ink colour. No outline per part.</text>
+  <text x="140" y="217.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">2. Flat fills. Inside lines 1 px, at most five per part. Nothing smaller than 2 px.</text>
+  <text x="140" y="226.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">3. No light, shadow or gradient inside a part: light is added once over the finished animal.</text>
+  <text x="140" y="235.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">4. A limb must read on both the front and the hind joint. Feet stand on the ground line.</text>
+  <text x="140" y="244.5" font-family="Inter, Helvetica, Arial, sans-serif" font-size="5" fill="#22262b">5. Size by weight: in one socket the heaviest part is at most twice the area of the lightest.</text>
+</g>
+</svg>

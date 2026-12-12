@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fungal Trunk (Fungus, body). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; body anchor 125,97. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="fungal_trunk"><ellipse cx="125" cy="100" rx="54" ry="25" fill="#d8c9a8"/><path d="M88 84q16 -20 34 0z" fill="#b5651d"/><path d="M114 78q18 -24 38 0z" fill="#c0392b"/><path d="M146 86q13 -16 28 0z" fill="#b5651d"/><circle cx="100" cy="77" r="2" fill="#fff"/><circle cx="110" cy="80" r="1.6" fill="#fff"/><circle cx="126" cy="68" r="2.4" fill="#fff"/><circle cx="138" cy="73" r="2" fill="#fff"/><circle cx="158" cy="80" r="1.8" fill="#fff"/><path d="M96 96v14M112 98v16M128 98v18M144 98v16M158 96v12" stroke="#b7a680" stroke-width="2"/></g>
+</svg>

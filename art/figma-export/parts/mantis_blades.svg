@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mantis Blades (Bug, front socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 160,98; pinned today at 160,100. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="mantis_blades"><g transform="translate(160 100)"><path d="M0 8L2 60" stroke="#4c8f2b" stroke-width="5" stroke-linecap="round"/><path d="M0 6L24 -20 34 30" stroke="#5aa832" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 -8l5 3M29 2l5 3M31 12l5 3" stroke="#2f5d1a" stroke-width="2"/></g></g>
+</svg>

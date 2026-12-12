@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Venom Sacs (Cold-blood, back socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 125,88; pinned today at 125,84. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="venom_sacs"><g transform="translate(125 84)"><g transform="translate(-125 -84)"><ellipse cx="108" cy="70" rx="14" ry="17" fill="#8e5bbf" stroke="#553078" stroke-width="2"/><ellipse cx="136" cy="66" rx="16" ry="20" fill="#a56fd6" stroke="#553078" stroke-width="2"/><path d="M102 62q4 -5 9 -2M130 56q5 -6 11 -2" stroke="#e4ccff" stroke-width="2" fill="none" stroke-linecap="round"/></g></g></g>
+</svg>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Crocodile Tail (Cold-blood, tail socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 84,93; pinned today at 78,92. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="croc_tail"><g transform="translate(78 92)"><g transform="translate(-78 -92)"><path d="M80 78L8 106 80 110Z" fill="#4d7a3a"/><path d="M70 82l-4 -9 -4 11M54 88l-4 -9 -4 11M38 94l-4 -8 -3 10" fill="#35592a"/></g></g></g>
+</svg>

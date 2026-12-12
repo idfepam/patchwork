@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchwork Beasts prototype</title>
+<style>
+  :root {
+    --bg: #14161c; --card: #1d2029; --card2: #262a36; --line: #333848;
+    --text: #e8eaf0; --dim: #9aa1b3; --accent: #f5b942; --good: #5fd08a; --warn: #f5b942; --bad: #ff6b6b;
+    --blood: #ff7b7b; --toxin: #a6d854; --charge: #ffe04d;
+  }
+  * { box-sizing: border-box; }
+  body { zoom: var(--zoom, 1); margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  h1 span { color: var(--dim); font-weight: 400; font-size: 15px; margin-left: 6px; }
+  main { padding: 0 20px 28px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  small { font-size: 13px; }
+  .r-blood { color: var(--blood); } .r-toxin { color: var(--toxin); } .r-charge { color: var(--charge); }
+
+  #hud { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--dim); font-size: 15px; }
+  #lives b { color: var(--bad); letter-spacing: 2px; }
+  #saved button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; color: var(--dim); margin-left: 4px; }
+  #mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  #mode button { background: none; border: 0; padding: 4px 10px; color: var(--dim); }
+  #mode button.on { background: var(--card2); color: var(--text); }
+  #ladder { display: flex; align-items: center; gap: 6px; }
+  .pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); }
+  .pip.beaten { background: var(--good); border-color: var(--good); }
+  .pip.gap { margin-left: 10px; }
+  #stage b { color: #c39bff; }
+  .pip.current { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 185, 66, .25); }
+
+  #rules { padding: 8px 14px; color: var(--dim); font-size: 15px; }
+  #rules b { color: var(--text); }
+  #rules b[class] { color: revert-layer; }
+
+  #kingdoms { padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--dim); }
+  #kingdoms h3 { margin: 0; width: 100%; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 400; }
+  .k-Beast { color: #e9a45c; } .k-Cold-blood { color: #63c79a; } .k-Sea { color: #6cb7e8; } .k-Bug { color: #dcc64f; }
+  .k-Machine { color: #aab6c4; } .k-Fungus { color: #dba0d6; } .k-Plant { color: #9bd655; }
+  .kline { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .aim button i { font-style: normal; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+
+  #arena { display: grid; grid-template-columns: 1fr 230px 1fr; gap: 14px; padding: 14px; }
+  .fighter { display: flex; gap: 14px; min-width: 0; }
+  .fighter.rival { flex-direction: row-reverse; }
+  .fig { width: 250px; flex: none; }
+  .who { color: var(--dim); font-size: 14px; text-transform: uppercase; letter-spacing: .08em; }
+  .who.ghost { color: #c39bff; }
+  .name { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .rival .who, .rival .name { text-align: right; }
+  .stage { position: relative; border-radius: 10px; overflow: hidden; background: linear-gradient(#bcd0e0 0 87%, #8fa37a 87%); }
+  .stage svg { display: block; width: 100%; }
+  .store { position: absolute; transform: translate(-50%, -50%); background: rgba(16, 18, 24, .85); border-radius: 999px; padding: 0 6px; font-size: 14px; line-height: 18px; white-space: nowrap; pointer-events: none; }
+  .store b.full { text-decoration: underline; }
+  .hpbar { position: relative; height: 20px; margin-top: 8px; border-radius: 6px; background: #3a2226; overflow: hidden; }
+  .hpfill { position: absolute; inset: 0; width: 100%; background: linear-gradient(#6fe39b, #3fae6c); transition: width .15s; }
+  .hpbar span { position: relative; display: block; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 2px #000; }
+  .details { flex: 1; min-width: 0; font-size: 15px; }
+  ul.flow { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+  ul.flow li { padding: 4px 8px; border-radius: 6px; background: var(--card2); border-left: 3px solid var(--line); }
+  ul.flow li.good { border-left-color: var(--good); }
+  ul.flow li.warn { border-left-color: var(--warn); }
+  ul.flow li.bad { border-left-color: var(--bad); }
+  ul.flow li.none { color: var(--dim); }
+  ul.flow em { display: block; font-style: normal; font-weight: 600; }
+  ul.flow .good em { color: var(--good); } ul.flow .warn em { color: var(--warn); } ul.flow .bad em { color: var(--bad); }
+  ul.flow small { display: block; color: var(--dim); font-size: 13px; }
+  ul.flow small.bad { color: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .stat { background: var(--card2); border-radius: 6px; padding: 3px 8px; }
+  .stat small { display: block; color: var(--dim); font-size: 13px; }
+  .partlist, .fedline { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  .fedline b { color: var(--text); } .fedline .bad { color: var(--bad); } .fedline .good { color: var(--good); }
+
+  .limbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .limb { position: relative; overflow: hidden; flex: 1 1 30%; background: #3a2226; border-radius: 5px; font-size: 13px; line-height: 17px; text-align: center; white-space: nowrap; }
+  .limb i { position: absolute; inset: 0; width: 100%; background: #56607a; transition: width .15s; }
+  .limb span { position: relative; }
+  .limb.gone { background: var(--card2); color: var(--dim); text-decoration: line-through; }
+  .aim { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; font-size: 14px; }
+  .aim > span { color: var(--dim); width: 100%; }
+  .aim button { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+  .aim button.on { border-color: var(--accent); background: #2f2a1c; }
+
+  #center { display: flex; flex-direction: column; gap: 8px; text-align: center; min-width: 0; }
+  #rankline { color: var(--dim); font-size: 15px; }
+  #fight { background: var(--accent); color: #1b1404; border: 0; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 700; }
+  #fight:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 6px; }
+  .row button { flex: 1; }
+  .row button, #test { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+  #result { min-height: 24px; font-size: 16px; font-weight: 700; }
+  #result.win { color: var(--good); } #result.loss { color: var(--bad); }
+  #testout { color: var(--dim); font-size: 14px; min-height: 18px; }
+  #log { list-style: none; margin: 0; padding: 6px 8px; flex: 1; min-height: 150px; max-height: 260px; overflow-y: auto; text-align: left; font-size: 14px; color: var(--dim); background: #171a21; border-radius: 8px; }
+  #log .you { color: #cfe8ff; } #log .foe { color: #ffd5c9; }
+
+  .float { position: absolute; top: 30%; font-weight: 800; font-size: 18px; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 4px #000; animation: rise .9s ease-out forwards; }
+  .float.crit { font-size: 26px; color: #ffd93b; }
+  .float.hit { color: #fff; }
+  .float.note { color: #dfe6f5; font-size: 16px; }
+  @keyframes rise { to { transform: translateY(-48px); opacity: 0; } }
+  .lunge0 svg { animation: lunge0 .22s; } .lunge1 svg { animation: lunge1 .22s; }
+  @keyframes lunge0 { 50% { transform: translateX(22px); } }
+  @keyframes lunge1 { 50% { transform: translateX(-22px); } }
+
+  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .acts.four { grid-template-columns: repeat(4, 1fr); }
+  .dayrow { margin: 10px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  .cost { color: #ffd27a; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .foodnow { color: #ffd27a; font-weight: 700; }
+  .part.usedsite { opacity: .4; }
+  .huntrule { margin: 2px 0 8px; color: var(--dim); }
+  .spoils { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card2); }
+  .trail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: start; }
+  .depth { display: grid; gap: 8px; }
+  .depth h4 { margin: 0; font-size: 14px; } .depth h4 span { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .depth.done, .depth.far { opacity: .5; }
+  .prey { padding: 10px 12px; border-color: var(--line); text-align: left; }
+  .prey:hover:not(:disabled) { border-color: var(--accent); }
+  .prey:disabled { cursor: default; }
+  .prey .pics { display: flex; gap: 6px; margin: 6px 0; }
+  .prey .pic { flex: 1 1 0; max-width: 150px; border-radius: 8px; overflow: hidden; background: linear-gradient(#bcd0e0 0 87%, #8fa37a 87%); }
+  .prey .pic svg { display: block; width: 100%; }
+  .sp-new { color: #8fe08f; font-weight: 700; font-style: normal; } .sp-grow { color: #ffd27a; font-style: normal; }
+  .sp-have, .sp-used { color: var(--dim); font-style: normal; } .sp-used { text-decoration: line-through; }
+  body.narrow .trail, body.narrower .acts.four { grid-template-columns: 1fr; }
+  .acts .part { padding: 10px 12px; border-color: var(--line); }
+  .acts .part:hover:not(:disabled) { border-color: var(--accent); }
+  .acts .part:disabled { opacity: .4; cursor: default; }
+  .dayfoot { margin-top: 10px; display: flex; gap: 10px; align-items: center; color: var(--dim); font-size: 14px; }
+  .dayfoot button, .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .chip.on { border-color: var(--accent); background: #3a3320; }
+  .chip:disabled { opacity: .35; cursor: default; }
+  .chip small { color: var(--dim); margin-left: 4px; }
+  .splicerow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .splicerow h4 { margin: 0; font-size: 14px; font-weight: 400; color: var(--dim); }
+  .hybrid { max-width: 420px; }
+  .dayfoot button.go { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  body.narrower .acts, body.narrower .splicerow { grid-template-columns: 1fr; }
+  #runinfo { padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14px; color: var(--dim); }
+  #runinfo b { color: #ffd27a; }
+  .offer.two { grid-template-columns: repeat(2, 1fr); }
+  .hab .prule b { color: var(--fg, #e8e6df); }
+  #draft { padding: 12px 14px 14px; border-color: var(--accent); }
+  #draft h2 { margin: 0 0 10px; font-size: 15px; }
+  #draft h2 span { color: var(--dim); font-weight: 400; font-size: 15px; margin-left: 6px; }
+  .offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .offer .part { padding: 10px 12px; border-color: var(--line); }
+  .offer .part:hover { border-color: var(--accent); }
+
+  #builder { display: grid; grid-template-columns: 350px 1fr; gap: 12px; align-items: start; }
+  #bodymap { padding: 10px 12px 12px; position: sticky; top: 10px; max-height: calc((100vh - 20px) / var(--zoom, 1)); overflow-y: auto; }
+  #bodymap h3, .slot h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  #map { position: relative; width: 324px; height: 262px; }
+  #map svg { position: absolute; inset: 0; }
+  .sock { position: absolute; width: 100px; min-height: 58px; transform: translate(-50%, -50%); text-align: center; background: var(--card2); border: 2px solid var(--line); border-radius: 10px; padding: 3px 4px; display: grid; align-content: center; gap: 1px; }
+  .sock.active { border-color: var(--accent); background: #2f2a1c; }
+  .sock small { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .sock span { font-size: 14px; font-weight: 700; line-height: 1.15; }
+  .sock.empty span { color: var(--dim); font-weight: 400; }
+  .sock i { font-style: normal; font-size: 13px; color: var(--dim); }
+  .sock i.bad { color: var(--bad); }
+  .sock.closed { opacity: .45; border-style: dashed; cursor: default; }
+  .sock.apex { box-shadow: 0 0 0 2px #c39bff; }
+  .sock u { text-decoration: none; color: #c39bff; font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+  #stageinfo { font-size: 14px; margin: 0 0 10px; padding: 6px 8px; border-radius: 6px; background: var(--card2); border-left: 3px solid #c39bff; }
+  #stageinfo b { color: #c39bff; }
+  #stageinfo.warn { border-left-color: var(--bad); }
+  #stageinfo.warn b { color: var(--bad); }
+  #stageinfo button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; margin-left: 4px; }
+  #apexrow button.on { border-color: #c39bff; background: #2a2338; }
+  #genome { margin-top: 10px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--card2); cursor: pointer; font-size: 14px; }
+  #genome.active { border-color: var(--accent); background: #2f2a1c; }
+  #genome h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 400; }
+  #genome .gene { display: block; margin-top: 5px; }
+  #genome .gene b { color: #7fd6c2; }
+  #genome .gene em { font-style: normal; color: var(--dim); font-size: 13px; }
+  #genome .gene button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; margin-left: 4px; font-size: 13px; }
+  #genome small { color: var(--dim); display: block; margin-top: 5px; }
+  .part.gene { border-color: #2f6f63; opacity: .75; }
+  .kind.ingene { color: #7fd6c2; }
+  .lv { font-style: normal; font-size: 12px; font-weight: 700; color: #ffd27a; letter-spacing: .04em; }
+  .sock i.lvl { color: #ffd27a; }
+  .slot.fitshere { border-color: var(--accent); }
+  .fitnote { color: var(--accent); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .kind.wither { color: var(--bad); }
+  .pslot.scav { color: #ffd27a; font-weight: 600; }
+  #maphint { color: var(--dim); font-size: 14px; margin-top: 8px; }
+  #lists { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .slot { padding: 10px 12px 12px; }
+  .slot h3 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .part { text-align: left; background: var(--card2); border: 2px solid transparent; border-radius: 8px; padding: 6px 8px; display: grid; gap: 3px; align-content: start; }
+  .part:hover { border-color: var(--line); }
+  .part.on { border-color: #6b5a2c; background: #2a2620; }
+  .part.here { border-color: var(--accent); background: #2f2a1c; }
+  .part.locked { opacity: .38; cursor: default; }
+  .part.locked:hover { border-color: transparent; }
+  .phead { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .pname { font-weight: 700; }
+  .kind { color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .kind.placed { color: var(--accent); }
+  .pdesc { color: var(--dim); font-size: 14px; }
+  .prule { font-size: 14px; }
+  .pslot { color: var(--dim); font-size: 13px; }
+  .preview { font-size: 14px; font-weight: 600; }
+  .preview .good { color: var(--good); } .preview .warn { color: var(--warn); } .preview .bad { color: var(--bad); }
+
+  body.narrow #arena, body.narrow #builder, body.narrow #lists, body.narrow .offer { grid-template-columns: 1fr; }
+  body.narrow #bodymap { position: static; max-height: none; }
+  body.narrow .fighter, body.narrow .fighter.rival { flex-direction: column; }
+  body.narrow .rival .who, body.narrow .rival .name { text-align: left; }
+  body.narrow .fig { width: min(250px, 100%); }
+
+  /* Keyboard focus: a ring that is not the hover colour. */
+  :focus-visible { outline: 3px solid #7fd6ff; outline-offset: 2px; }
+  #rules summary { cursor: pointer; color: var(--text); font-weight: 600; }
+  #rules[open] summary { margin-bottom: 6px; }
+  #rules #kingdoms { padding: 10px 0 2px; }
+  #notice { padding: 8px 14px; border-color: var(--accent); display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  #notice[hidden], #runend[hidden] { display: none; }
+  #runend { padding: 14px; border-color: var(--accent); }
+  #runend h2 { margin: 0 0 10px; font-size: 20px; }
+  #runend dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 0 0 12px; }
+  #runend dt { color: var(--dim); } #runend dd { margin: 0; }
+  .seedrow { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; }
+  .seedrow input { font: inherit; width: 8.5em; text-transform: uppercase; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+  .seedrow button, #runend button, #notice button, #opensettings, #settings button { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+  .seed { font-family: ui-monospace, Menlo, monospace; color: #ffd27a; letter-spacing: .06em; }
+  dialog#settings { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; width: min(440px, 92vw); }
+  dialog#settings::backdrop { background: rgba(0, 0, 0, .6); }
+  #settings h2 { margin: 0 0 4px; font-size: 20px; }
+  #settings h3 { margin: 14px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 400; }
+  #settings label { display: grid; grid-template-columns: 1fr 150px 3.4em; align-items: center; gap: 10px; margin: 8px 0; }
+  #settings label.check { grid-template-columns: auto 1fr; }
+  #settings select { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; grid-column: 2 / 4; }
+  #settings output { color: var(--dim); text-align: right; }
+  #settings .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+  #settings .foot button.go { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* Fight feel. The shake moves the picture frame; the creature pops from its feet. */
+  .stage { will-change: transform; }
+  .stage svg { transform-origin: 50% 90%; }
+  .stage.tint::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .16); pointer-events: none; animation: tint .2s ease-out forwards; }
+  @keyframes tint { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .lunge0 svg, .lunge1 svg { animation: none; } .hpfill, .limb i { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Patchwork Beasts <span>prototype: grow a creature whose parts feed each other</span></h1>
+  <div id="hud">
+    <div id="mode"><button data-mode="draft">Draft run</button><button data-mode="free">Free build</button></div>
+    <button id="opensettings">Settings</button>
+    <div id="saved"><span id="savedcount"></span><button id="clear"></button></div>
+    <div id="stage"></div>
+    <div id="lives"></div>
+    <div id="ladder"></div>
+  </div>
+</header>
+<main>
+  <details id="rules" class="card">
+    <summary>How to play</summary>
+    Every part grows <b>only where it belongs</b>: a head on the head, a tail on the tail, a back part on the back, a body in the core. Limbs fit either pair of legs. So the choice is <b>which</b> head, which limbs, which tail, and what they feed.
+    Every part is alive. Some parts <b>make</b> <b class="r-blood">Blood</b>, <b class="r-toxin">Toxin</b> or <b class="r-charge">Charge</b> and keep it in their own socket; others <b>eat</b> it to power their ability.
+    A part can only eat from <b>its own socket and the sockets linked to it</b>. An eater with nothing in reach does nothing. A socket that overflows <b>spills and hurts you</b> (3 damage per point).
+    Every hit also wounds one outer part of the enemy. A part with no part health left is <b>severed</b>: it stops working, drops what it held and takes its bonuses with it. You choose where to aim.
+    In a draft run your creature grows through <b>four life stages</b>. Each new stage opens more sockets and lets you change every part; in between, parts that have fought are grown in and you get <b>one graft per fight</b>. At the last stage one part becomes your apex part and its ability fires twice.
+    Every part belongs to a <b>kingdom</b>, and each kingdom's tissue bends one of these rules (listed below).
+Between fights you have a <b>day</b>, and everything in it costs <b>food</b>. A fight earns food (4, plus 1 for each part you fed well and each rival part you cut off, up to 3 each), and food you don't spend is kept. Parts come from the <b>hunt</b>: each day has a trail of three depths (2, 3 and 4 food), with two ways to go at each: a lone creature or a pack that comes at you one after another. <b>You keep every part you cut off</b>, win or lose, so your aim decides what you bring home; cutting off a part you already wear makes yours grow instead. A part of yours that is cut off on a hunt stays <b>wounded</b>: it starts the rest of the day's fights cut off, the rival's included, unless you mend it. Lose a hunt and it is over for the day, but hunts never cost a life. At your den you can <b>splice</b> (fuse two of your parts into one hybrid with the body of one, the ability of the other and both kingdoms' traits), <b>nurse</b> (one part gains 1 growth) or <b>mend</b> your wounds, and after a win pick through the rival's remains.
+There is no shop: parts <b>grow by being used</b>. After a fight, every part that was fed at least 60% of the time (for a maker: had its output eaten, not spilled) gains growth, and at 2 and 5 growth it levels up (×1.5, then ×2). A part left off your body withers back to level 1. 
+A run starts from an <b>egg</b>: a body and one quirk that lasts the whole run. At each new life stage you choose a <b>habitat</b>: its rule holds for both creatures in your fights, and parts of its two kingdoms turn up more often in your offers.
+    A part you can spare, or have no socket for, can be <b>absorbed into your genome</b>: it is gone as a part, but its ability keeps running from your core at half pace, where nothing can cut it off.
+    <div id="kingdoms"></div>
+  </details>
+  <section id="notice" class="card" hidden></section>
+  <section id="runinfo" class="card" hidden></section>
+  <section id="draft" class="card" hidden></section>
+  <section id="runend" class="card" hidden></section>
+  <section id="arena" class="card">
+    <div class="fighter" id="f0"></div>
+    <div id="center">
+      <div id="rankline"></div>
+      <button id="fight">Fight</button>
+      <div class="row"><button id="speed">Speed 1x</button><button id="skip">Skip</button></div>
+      <div id="result"></div>
+      <button id="test">Test vs 200 random builds</button>
+      <div id="testout"></div>
+      <ol id="log"></ol>
+    </div>
+    <div class="fighter rival" id="f1"></div>
+  </section>
+  <section id="builder">
+    <div id="bodymap" class="card">
+      <h3>Body map</h3>
+      <div id="stageinfo"></div>
+      <div id="map"></div>
+      <div class="aim" id="apexrow"></div>
+      <div id="genome" role="button" tabindex="0"></div>
+      <div id="maphint">Click a socket, then click a part that fits it (the lists that fit are outlined). Click the part again to take it off. A limb can sit on the front or the hind legs. Lines show which sockets are linked; a coloured line is a working feed. When two parts want the same supply, they eat in this order: head, core, front, back, hind, tail.</div>
+    </div>
+    <div id="lists"></div>
+  </section>
+</main>
+
+<dialog id="settings" aria-labelledby="settingstitle">
+  <h2 id="settingstitle">Settings</h2>
+  <h3>Sound</h3>
+  <label>Master volume <input type="range" min="0" max="100" step="5" data-set="master"><output></output></label>
+  <label>Music <input type="range" min="0" max="100" step="5" data-set="music"><output></output></label>
+  <label>Sound effects <input type="range" min="0" max="100" step="5" data-set="sfx"><output></output></label>
+  <label>Interface sounds <input type="range" min="0" max="100" step="5" data-set="ui"><output></output></label>
+  <h3>Comfort</h3>
+  <label>Screen shake <input type="range" min="0" max="100" step="10" data-set="shake"><output></output></label>
+  <label class="check"><input type="checkbox" data-set="lessFlash"> Reduce flashing (a soft tint instead of a flash)</label>
+  <label>Text size <select data-set="text"><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
+  <div class="foot"><button id="abandon">Abandon this run</button><button id="closesettings" class="go">Done</button></div>
+</dialog>
+
+<script src="game.js?v=fit-4"></script>
+<script src="feel.js?v=fit-4"></script>
+<script src="audio.js?v=fit-4"></script>
+<script>
+const G = Game;
+const $ = (id) => document.getElementById(id);
+// Wrap resource names in their colour.
+const tint = (text) => text.replace(/Blood|Toxin|Charge/g, (m) => `<b class="r-${m.toLowerCase()}">${m}</b>`);
+const SOCKET_NAME = Object.fromEntries(G.SOCKETS.map((s) => [s.id, s.name]));
+const KINGDOM = Object.fromEntries(G.KINGDOMS.map((k) => [k.id, k]));
+
+// ---------- creature drawing: plain shapes, one per part ----------
+const dots = (pts, fill, stroke) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"${stroke ? ` stroke="${stroke}"` : ''}/>`).join('');
+const spikes = (x0, x1, step, base, tip, fill, stroke) => {
+  let s = '';
+  for (let x = x0; x <= x1; x += step) s += `<path d="M${x - 6} ${base}L${x - 4} ${tip} ${x + 6} ${base}Z" fill="${fill}" stroke="${stroke}"/>`;
+  return s;
+};
+// Heads: drawn around the neck joint, facing right.
+const HEAD = {
+  wolf_head: `<path d="M-8 -12L-4 -36 10 -16Z" fill="#6f747c"/><circle r="19" fill="#8d9199"/><path d="M8 -8L42 4 10 14Z" fill="#8d9199"/><circle cx="40" cy="4" r="3.5" fill="#1b1b1f"/><circle cx="6" cy="-6" r="3" fill="#1b1b1f"/><path d="M16 11l4 6 4-5 4 5 3-5" stroke="#fff" stroke-width="1.5" fill="none"/>`,
+  cobra_head: `<path d="M-10 14Q-8 -10 4 -16" stroke="#4f8f3a" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="-2" cy="-8" rx="15" ry="27" fill="#3f7a2e"/><ellipse cx="10" cy="-18" rx="16" ry="10" fill="#6bb04d"/><circle cx="14" cy="-21" r="2.5" fill="#1b1b1f"/><path d="M25 -16L36 -18M36 -18l5 -4M36 -18l5 3" stroke="#d63031" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  angler_head: `<path d="M0 -14Q10 -46 34 -42" stroke="#5b6b7a" stroke-width="2.5" fill="none"/><circle cx="36" cy="-41" r="6" fill="#ffe66b" stroke="#f1c40f" stroke-width="2"/><ellipse cx="8" cy="2" rx="25" ry="21" fill="#3f5266"/><path d="M6 6Q24 0 34 10Q22 24 4 18Z" fill="#1d2731"/><path d="M10 8l3 7 3-7 3 7 3-7 3 6 3-5" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="12" cy="-7" r="4.5" fill="#e9f3ff"/><circle cx="13" cy="-7" r="2" fill="#111"/>`,
+  flytrap_head: `<path d="M-12 12Q-4 -2 6 0" stroke="#4e8a3a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M2 -2Q14 -32 42 -16L12 2Z" fill="#6bb04d" stroke="#3f7a2e" stroke-width="1.5"/><path d="M2 2Q16 26 42 10L12 0Z" fill="#6bb04d" stroke="#3f7a2e" stroke-width="1.5"/><path d="M8 0L40 -13 16 0 40 8Z" fill="#c0392b"/><path d="M16 -7l3 5 3-7 3 6 3-7 3 6M16 6l3-4 3 6 3-5 3 6 3-5" stroke="#fff" stroke-width="1.4" fill="none"/>`,
+  lamprey_mouth: `<path d="M-12 8Q0 -8 22 -2" stroke="#7d6a58" stroke-width="20" fill="none" stroke-linecap="round"/>` + dots([[-2, -6, 1.8], [4, -7, 1.8], [10, -7, 1.8]], '#3d3027') + `<circle cx="27" cy="-2" r="13" fill="#a8433a" stroke="#5e2a25" stroke-width="2"/><circle cx="27" cy="-2" r="9" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 3.65"/><circle cx="27" cy="-2" r="5" fill="#2a0f0d"/>`,
+};
+const BODY = {
+  bear_body: `<ellipse cx="125" cy="97" rx="58" ry="33" fill="#8a5a3b"/><ellipse cx="125" cy="108" rx="40" ry="16" fill="#a06d49" opacity=".6"/>`,
+  toad_body: `<ellipse cx="125" cy="99" rx="55" ry="29" fill="#6f8f3a"/><ellipse cx="125" cy="111" rx="40" ry="13" fill="#c9cf8a" opacity=".7"/>` + dots([[98, 86, 5], [116, 79, 6], [138, 82, 5], [156, 92, 4], [108, 96, 3.5], [146, 99, 3.5]], '#8fae4a', '#55701f'),
+  dynamo_core: `<rect x="73" y="70" width="104" height="54" rx="16" fill="#7d8a99" stroke="#4a5563" stroke-width="2"/><path d="M90 72v50M160 72v50" stroke="#4a5563" stroke-width="3"/><circle cx="125" cy="97" r="17" fill="#2c3440" stroke="#ffd93b" stroke-width="3"/><path d="M128 85l-9 13h7l-4 11 10-14h-7z" fill="#ffd93b"/>`,
+  fungal_trunk: `<ellipse cx="125" cy="100" rx="54" ry="25" fill="#d8c9a8"/><path d="M88 84q16 -20 34 0z" fill="#b5651d"/><path d="M114 78q18 -24 38 0z" fill="#c0392b"/><path d="M146 86q13 -16 28 0z" fill="#b5651d"/>` + dots([[100, 77, 2], [110, 80, 1.6], [126, 68, 2.4], [138, 73, 2], [158, 80, 1.8]], '#fff') + `<path d="M96 96v14M112 98v16M128 98v18M144 98v16M158 96v12" stroke="#b7a680" stroke-width="2"/>`,
+};
+// Limbs: drawn from the hip joint, pointing down.
+const LIMB = {
+  tiger_claws: `<rect x="-8" y="0" width="16" height="56" rx="7" fill="#e08a2c"/><path d="M-8 16h11M-8 28h11M-8 40h11" stroke="#2b2118" stroke-width="3"/><path d="M-9 56l-2 6 6-4 2 6 4-6 3 6 4-8z" fill="#f4efe6" stroke="#2b2118"/>`,
+  shrimp_claw: `<path d="M0 8L3 60" stroke="#c2703a" stroke-width="6" stroke-linecap="round"/><path d="M0 6Q22 24 36 2" stroke="#e08a4c" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M31 2Q42 -26 66 -12L48 -6 60 2Q46 14 31 2Z" fill="#f0a35e" stroke="#8a4a1f" stroke-width="1.5"/><circle cx="70" cy="-6" r="3.5" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="77" cy="-12" r="2" fill="none" stroke="#fff" stroke-width="1.2"/>`,
+  mantis_blades: `<path d="M0 8L2 60" stroke="#4c8f2b" stroke-width="5" stroke-linecap="round"/><path d="M0 6L24 -20 34 30" stroke="#5aa832" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 -8l5 3M29 2l5 3M31 12l5 3" stroke="#2f5d1a" stroke-width="2"/>`,
+  morel_club: `<rect x="-5" y="0" width="10" height="34" rx="4" fill="#e8dfc8" stroke="#a89878"/><ellipse cy="46" rx="13" ry="16" fill="#8a5a2b" stroke="#5e3a17" stroke-width="2"/>` + dots([[-5, 38, 2.5], [4, 40, 2.5], [-2, 47, 2.5], [6, 50, 2.5], [-6, 54, 2.5], [1, 56, 2.5]], '#5e3a17') + ``,
+  root_legs: `<path d="M0 0V38M0 28L-14 58M0 32L12 58M0 38L-2 60M0 20L-9 40" stroke="#7a5a3a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-3 12q-11 -3 -14 -12q11 0 14 12zM3 8q10 -5 16 -1q-8 7 -16 1z" fill="#5fa046"/>`,
+  gorilla_arms: `<path d="M0 0Q20 26 6 52" stroke="#2f2f35" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="6" cy="52" r="11" fill="#3b3b43"/>`,
+  frog_legs: `<path d="M0 0Q-28 8 -14 34L8 52 -10 58 24 58" stroke="#4caf50" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  elephant_legs: `<rect x="-13" y="0" width="26" height="60" rx="6" fill="#8e8a86"/><path d="M-10 60a4 4 0 0 1 8 0M2 60a4 4 0 0 1 8 0" fill="#e8e2d0"/>`,
+  spider_legs: `<path d="M0 6L-18 -14 -28 60M0 8L-7 -8 -11 60M0 8L9 -8 12 60M0 6L20 -14 30 60" stroke="#1c1c22" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
+  piston_legs: `<rect x="-7" y="0" width="14" height="30" rx="3" fill="#7d8a99" stroke="#4a5563"/><rect x="-4" y="28" width="8" height="26" fill="#c8d0da" stroke="#4a5563"/><rect x="-11" y="52" width="24" height="8" rx="3" fill="#4a5563"/><circle cy="6" r="4" fill="#ffd93b"/>`,
+};
+// Tails: drawn in page coordinates from the rump at (78, 92), pointing left.
+const TAIL = {
+  scorpion_tail: `<path d="M78 92Q40 92 36 62Q34 36 56 34" stroke="#7a4a21" stroke-width="10" fill="none" stroke-dasharray="9 3"/><path d="M54 27L74 36 56 43Z" fill="#3b2410"/>`,
+  eel_tail: `<path d="M78 92Q58 66 42 92T10 92" stroke="#3d4f73" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M24 50h9l-5 10h8l-14 18 4-13h-7z" fill="#ffd93b" stroke="#b9770e"/>`,
+  croc_tail: `<path d="M80 78L8 106 80 110Z" fill="#4d7a3a"/><path d="M70 82l-4 -9 -4 11M54 88l-4 -9 -4 11M38 94l-4 -8 -3 10" fill="#35592a"/>`,
+  lizard_tail: `<path d="M78 94Q40 96 30 120Q24 142 6 136" stroke="#7fbf5a" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+};
+// Back parts: drawn in page coordinates on top of the back at (125, 84), pointing up.
+const EXTRA = {
+  eagle_wings: `<path d="M138 80Q112 14 44 18Q74 36 70 50Q92 46 96 64Q116 58 138 80Z" fill="#7a5230" stroke="#4e3219" stroke-width="2"/><path d="M70 50Q100 44 122 66M52 26Q96 30 128 68" stroke="#4e3219" stroke-width="1.5" fill="none"/>`,
+  venom_sacs: `<ellipse cx="108" cy="70" rx="14" ry="17" fill="#8e5bbf" stroke="#553078" stroke-width="2"/><ellipse cx="136" cy="66" rx="16" ry="20" fill="#a56fd6" stroke="#553078" stroke-width="2"/><path d="M102 62q4 -5 9 -2M130 56q5 -6 11 -2" stroke="#e4ccff" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  bloodroot: `<path d="M100 84Q84 50 104 32M125 80Q132 46 118 24M150 84Q170 56 156 34" stroke="#4e8a3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 60q-12 -4 -14 -14q12 2 14 14zM130 52q12 -6 20 0q-10 8 -20 0zM164 60q12 -2 16 -12q-12 0 -16 12z" fill="#5fa046"/>` + dots([[104, 32, 6], [118, 24, 6], [156, 34, 6]], '#c0392b', '#7d1f15'),
+  tesla_spines: spikes(86, 166, 10, 88, 48, '#9aa7b5', '#4a5563') + dots([[82, 48, 3], [92, 48, 3], [102, 48, 3], [112, 48, 3], [122, 48, 3], [132, 48, 3], [142, 48, 3], [152, 48, 3], [162, 48, 3]], '#ffd93b'),
+  puffball: dots([[104, 70, 11], [128, 64, 14], [150, 72, 10]], '#e8dfc8', '#a89878') + dots([[96, 48, 2], [112, 40, 2.5], [126, 34, 2], [140, 42, 2.5], [158, 50, 2], [134, 26, 1.6]], '#cdbb8a'),
+  turtle_shell: `<path d="M74 92Q125 22 176 92Z" fill="#3f7d4a" stroke="#2c5a35" stroke-width="2"/><path d="M99 90L107 62M125 90V52M151 90L143 62M94 74h62" stroke="#2c5a35" stroke-width="2.5" fill="none"/>`,
+  jelly_tendrils: `<path d="M98 76Q125 30 152 76Z" fill="#9ad7ff" opacity=".85" stroke="#5aa9d6" stroke-width="2"/><path d="M106 76q-6 18 2 34M120 76q6 20 -2 40M134 76q-6 18 4 36M146 76q6 16 0 30" stroke="#7cc4ff" stroke-width="2.5" fill="none" opacity=".9"/>`,
+};
+// Shown for empty sockets, so a creature with no parts is a pale blank body.
+const BLANK = {
+  head: `<circle cx="6" r="16" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+  body: `<ellipse cx="125" cy="97" rx="50" ry="24" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+  limb: `<rect x="-6" y="0" width="12" height="60" rx="5" fill="#ded9cc" stroke="#a9a290" stroke-dasharray="5 4"/>`,
+};
+
+// Where each socket sits on the picture, and how to turn each kind of drawing so it points
+// outward from a socket it was not drawn for (a head on the tail, a leg on the back...).
+const AT = { head: [180, 74], back: [125, 84], tail: [78, 92], hind: [94, 100], front: [160, 100], core: [125, 100] };
+const SHAPE = { head: 'head', front: 'limb', hind: 'limb', tail: 'tail', back: 'extra' }; // by the part's home socket
+const TURN = {
+  head: { head: '', back: 'translate(0 -16) rotate(-90)', tail: 'translate(-8 -6) scale(-1 1)', hind: 'translate(0 22) rotate(90)', front: 'translate(0 22) rotate(90)' },
+  limb: { front: '', hind: '', head: 'translate(-6 6) rotate(-90)', tail: 'translate(4 0) rotate(90)', back: 'translate(0 -6) rotate(180)' },
+  tail: { tail: '', head: 'translate(-6 12) scale(-1 1)', back: 'translate(0 -4) rotate(90)', hind: 'translate(0 6) rotate(-90) scale(.8)', front: 'translate(0 6) rotate(-90) scale(.8)' },
+  extra: { back: '', head: 'translate(-8 8) rotate(90) scale(.6)', tail: 'translate(6 0) rotate(-90) scale(.6)', hind: 'translate(0 10) rotate(180) scale(.6)', front: 'translate(0 10) rotate(180) scale(.6)' },
+};
+// The creature is drawn smaller when it is young. Scaled around the point where it stands.
+const SIZE = [0.7, 0.85, 1, 1.08];
+const onPicture = (c, [x, y]) => [125 + SIZE[c.stage] * (x - 125), 162 + SIZE[c.stage] * (y - 162)];
+// A part's drawing with its attachment point moved to (0, 0).
+function partSVG(part) {
+  const shape = SHAPE[part.home];
+  const id = part.look || part.id; // a hybrid looks like the part whose body it kept
+  if (shape === 'head') return HEAD[id];
+  if (shape === 'limb') return LIMB[id];
+  if (shape === 'tail') return `<g transform="translate(-78 -92)">${TAIL[id]}</g>`;
+  return `<g transform="translate(-125 -84)">${EXTRA[id]}</g>`;
+}
+// gone: a Set of sockets whose part was severed; they are drawn as a stump.
+function socketSVG(c, socket, gone) {
+  const part = c.at[socket], at = `translate(${AT[socket].join(' ')})`;
+  if (gone && gone.has(socket)) return '';
+  if (!G.STAGES[c.stage].sockets.includes(socket)) return ''; // not grown yet
+  if (part) return `<g transform="${at} ${TURN[SHAPE[part.home]][socket]}">${partSVG(part)}</g>`;
+  if (socket === 'head') return `<g transform="${at}">${BLANK.head}</g>`;
+  if (socket === 'front' || socket === 'hind') return `<g transform="${at}">${BLANK.limb}</g>`;
+  return '';
+}
+// One organism, not parts taped together. Every creature is drawn in layers:
+//   1. an ink outline around the whole silhouette,
+//   2. a fused mass of flesh in the body's skin colour, which fills the joins between parts,
+//   3. the parts themselves, with a mound of flesh at every joint,
+//   4. the body's skin running a little way up each part from its joint,
+//   5. one light from above over the whole animal.
+const SKIN = { bear_body: '#8a5a3b', toad_body: '#6f8f3a', dynamo_core: '#7d8a99', fungal_trunk: '#d8c9a8', blank: '#ded9cc' };
+const INK = { bear_body: '#3a2417', toad_body: '#2c3d14', dynamo_core: '#2b333d', fungal_trunk: '#5b4a2c', blank: '#8d8778' };
+// Where flesh bulges at each joint: [cx, cy, rx, ry], and how far the body's skin runs up the part.
+const MOUND = { head: [168, 82, 15, 14], front: [160, 98, 13, 13], hind: [94, 98, 13, 13], tail: [84, 93, 14, 11], back: [125, 88, 22, 6] };
+const REACH = { head: 20, front: 24, hind: 24, tail: 28, back: 24 };
+let drawn = 0;
+function drawCreature(c, flip, gone) {
+  const n = ++drawn, bodyId = c.at.core ? c.at.core.look || c.at.core.id : 'blank';
+  const skin = SKIN[bodyId], ink = INK[bodyId], k = SIZE[c.stage];
+  const far = (svg) => `<g opacity=".55" transform="translate(-14 -3)">${svg}</g>`;
+  const part = Object.fromEntries(G.OUTER.map((s) => [s, socketSVG(c, s, gone)]));
+  const joined = G.OUTER.filter((s) => c.at[s] && !(gone && gone.has(s)) && G.STAGES[c.stage].sockets.includes(s));
+  const mound = (s) => { const [x, y, rx, ry] = MOUND[s]; return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${skin}"/>`; };
+  const body = c.at.core ? BODY[bodyId] : BLANK.body;
+  // Back to front. Mounds sit on the body, under the limbs that grow out of them.
+  const animal = [far(part.hind), far(part.front), part.tail, body, ...joined.map(mound), part.back, part.hind, part.front, part.head].join('');
+  // The parts alone: where the body's skin may run (never over the body's own markings).
+  const limbs = [far(part.hind), far(part.front), part.tail, part.back, part.hind, part.front, part.head].join('');
+  const stumps = [...(gone || [])].map((s) => `<circle cx="${AT[s][0]}" cy="${AT[s][1]}" r="7" fill="#a8433a" stroke="#5e2a25" stroke-width="2"/>`);
+  const glow = c.apex ? `<circle cx="${AT[c.apex][0]}" cy="${AT[c.apex][1]}" r="30" fill="#c39bff" opacity=".45"/>` : '';
+  const defs = `<defs>
+    <filter id="ink${n}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6"/><feComponentTransfer><feFuncA type="linear" slope="3"/></feComponentTransfer><feFlood flood-color="${ink}" result="c"/><feComposite in="c" in2="SourceGraphic" operator="in"/></filter>
+    <filter id="ink${n}b" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="d"/><feFlood flood-color="${ink}"/><feComposite in2="d" operator="in"/></filter>
+    <filter id="goo${n}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="4.5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 20 -9" result="g"/><feFlood flood-color="${skin}"/><feComposite in2="g" operator="in"/></filter>
+    <filter id="white${n}"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+    <mask id="shape${n}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="260"><g filter="url(#white${n})">${animal}</g></mask>
+    <mask id="limbs${n}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="260"><g filter="url(#white${n})">${limbs}</g></mask>
+    ${joined.map((s) => `<radialGradient id="root${n}${s}" gradientUnits="userSpaceOnUse" cx="${MOUND[s][0]}" cy="${MOUND[s][1]}" r="${REACH[s]}"><stop offset="0" stop-color="${skin}"/><stop offset=".45" stop-color="${skin}" stop-opacity=".85"/><stop offset="1" stop-color="${skin}" stop-opacity="0"/></radialGradient>`).join('')}
+    <linearGradient id="light${n}" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="165"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+  </defs>`;
+  const inner = [
+    defs,
+    `<ellipse cx="125" cy="162" rx="${82 * k}" ry="7" fill="#000" opacity=".22"/>`,
+    `<g transform="translate(125 162) scale(${k}) translate(-125 -162)">`, glow,
+    `<g filter="url(#ink${n}b)">${animal}</g>`,
+    `<g filter="url(#goo${n})">${animal}</g>`,
+    animal,
+    `<g mask="url(#limbs${n})">`,
+    ...joined.map((s) => `<circle cx="${MOUND[s][0]}" cy="${MOUND[s][1]}" r="${REACH[s]}" fill="url(#root${n}${s})"/>`),
+    `<rect x="-40" y="-40" width="340" height="260" fill="${skin}" opacity=".1"/>`,
+    '</g>',
+    `<rect x="-40" y="-40" width="340" height="260" fill="url(#light${n})" mask="url(#shape${n})"/>`,
+    ...stumps, '</g>',
+  ].join('');
+  return `<svg viewBox="0 0 260 180">${flip ? `<g transform="translate(260 0) scale(-1 1)">${inner}</g>` : inner}</svg>`;
+}
+
+// ---------- state ----------
+// Draft run: start blank, pick 1 of 3 parts between fights, 3 lives. Free build: every part unlocked.
+const FREE_SEL = { head: 'wolf_head', core: 'bear_body', front: 'gorilla_arms', hind: 'spider_legs', tail: 'lizard_tail', back: 'eagle_wings' };
+const START_LIVES = 3;
+let mode = 'draft';
+let sel, owned, lives, offer;
+// The day between fights. Everything in it costs food, which is earned in fights and carries over.
+const START_FOOD = 7, DAY_FOOD = 4, FED_CAP = 3, CUT_CAP = 3;
+const COST = { splice: 3, nurse: 2, mend: 2, remains: 1 };
+// The hunt. Each day has a trail of three depths with two ways to go at each (rebuilt from the
+// seed, never saved). depth: how many you have done today. prey: the way you are looking at.
+// wounds: ids of your parts that were cut off on a hunt; they start today's fights cut off.
+const DEPTHS = ['Edge', 'Deep', 'Heart'], ELDER_GROWTH = 2;
+const WILD_NAME = { young: 'Wild · young', grown: 'Wild · grown', elder: 'Wild · elder' };
+let food = 0, income = '';
+let trail = [], depth = 0, huntOver = false, prey = null, wounds = [], remainsUsed = false, spoils = '';
+let dayMode = 'menu', nursed = new Set(), spliceA = null, spliceB = null;
+// While an offer is open: how many parts may still be kept, and its heading.
+let keepLeft = 0, offerTitle = '';
+// Parts used up by splicing: gone, and not offered again this run.
+let spent = {};
+let active = 'head'; // the socket the next clicked part goes into
+let aim = 'auto'; // the rival socket your hits wound: 'auto' or an outer socket id
+// Life stages (draft run). base: the layout that last fought at this stage, which is grown in,
+// or null while everything can still be moved (start of a stage, and always in free build).
+let stage = 0, base = null, apex = null, morphed = false, note = '';
+const stageOf = (i) => G.LADDERS[mode][i][2];
+const isOpen = (socket) => G.STAGES[stage].sockets.includes(socket);
+// A graft is one socket whose content differs from the grown-in layout. One is allowed per fight.
+const grafts = (layout) => (base ? G.SOCKET_IDS.filter((s) => (layout[s] || '') !== (base[s] || '')).length : 0);
+// The run's egg quirk and current habitat (ids; null in free build and, for the habitat, as a Hatchling).
+let quirk = null, habitat = null, eggs = [], habOffer = [];
+const graftLimit = () => (quirk === 'supple' ? 2 : 1);
+const allowed = (layout) => grafts(layout) <= graftLimit();
+const graftNote = () => `<b>Only ${graftLimit() > 1 ? 'two grafts' : 'one graft'} per fight.</b> Your parts are grown in: you can change ${graftLimit() > 1 ? 'two sockets' : 'one socket'}, not move parts around. Everything comes loose at your next life stage.`;
+// Genome: ids of absorbed parts. The first genesLocked of them have fought and are permanent.
+let genes = [], genesLocked = 0;
+// Growth points per part id (draft run). A part's level follows from them.
+let growth = {};
+const levelOfPart = (id) => G.levelOf(growth[id] || 0, quirk === 'quick');
+const levels = () => Object.fromEntries(Object.keys(growth).map((id) => [id, levelOfPart(id)]));
+// Parts of the rival you just beat that its remains offer, the ones you cut off first.
+let scav = null, remains = [];
+let me, ladder, rank, phase; // egg | habitat | draft | ready | fighting | won | lost | champion | over
+let timer = null, speed = 1;
+// The run's seed and what it is: 'random', 'daily' or 'entered'. Every random choice in a run
+// comes from its own stream of this seed (see rng), so the same seed gives the same run.
+let seed = 0, seedKind = 'random', day = 0, fights = 0;
+const rng = (...purpose) => G.stream(seed, ...purpose);
+const randomSeed = () => (window.crypto ? crypto.getRandomValues(new Uint32Array(1))[0] : (Math.random() * 2 ** 32) >>> 0);
+// Which of your saved builds stand in for rivals this run: { rank: saved build }.
+let ghostAt = {};
+let lastFight = null, lastScreen = '', quiet = false, saveWarned = false;
+// During playback: what the other side is called, whether Skip was pressed, and the pause between pack members.
+let them = 'Rival', skipping = false, gap = null;
+
+// ---------- storage, settings, sound and feel ----------
+// Saves go through G.saveSlot / G.loadSlot: versioned, written via a temporary copy, with a backup.
+const disk = (() => {
+  try { localStorage.getItem('x'); return localStorage; } catch { /* blocked: keep everything in memory for this visit */ }
+  const m = {};
+  return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } };
+})();
+const RUN_KEY = 'patchwork-beasts-run', SETTINGS_KEY = 'patchwork-beasts-settings';
+const calm = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEFAULTS = { master: 80, music: 65, sfx: 80, ui: 60, shake: calm ? 0 : 100, lessFlash: calm, text: 100, seenRules: false };
+let settings = { ...DEFAULTS };
+{
+  const saved = G.loadSlot(disk, SETTINGS_KEY).data || {};
+  for (const k of ['master', 'music', 'sfx', 'ui', 'shake']) if (Number.isFinite(saved[k])) settings[k] = Math.min(100, Math.max(0, saved[k]));
+  if ([100, 125, 150, 200].includes(saved.text)) settings.text = saved.text;
+  for (const k of ['lessFlash', 'seenRules']) if (typeof saved[k] === 'boolean') settings[k] = saved[k];
+}
+const saveSettings = () => G.saveSlot(disk, SETTINGS_KEY, settings);
+function notice(html) {
+  $('notice').hidden = !html;
+  $('notice').innerHTML = html ? `<span>${html}</span><button data-dismiss>Dismiss</button>` : '';
+}
+
+// Sound starts on the first click or key press, because browsers do not allow it sooner.
+let audio = null;
+const applyVolumes = () => { if (audio) for (const k of ['master', 'music', 'sfx', 'ui']) audio.setVolume(k, settings[k] / 100); };
+function wake() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (audio || !AC) return;
+  audio = GameAudio.create(new AC());
+  audio.ctx.resume();
+  applyVolumes();
+  audio.setIntensity(phase === 'fighting' ? 1 : 0);
+  audio.startMusic();
+}
+// side: 0 = your creature (left), 1 = the rival (right); omit for a sound with no place.
+const sfx = (name, side, bus) => { if (audio && !quiet) audio.play(name, { bus: bus || 'sfx', pan: side === 0 ? -0.35 : side === 1 ? 0.35 : 0 }); };
+addEventListener('pointerdown', wake);
+addEventListener('keydown', wake);
+document.addEventListener('visibilitychange', () => { if (audio) (document.hidden ? audio.ctx.suspend() : audio.ctx.resume()); });
+
+// Feel: one call per fight event, by size of event, so everything stays in proportion.
+const feel = Feel.create();
+let shaking = false, lastFrame = 0;
+function shakeFrame(now) {
+  const off = feel.step(Math.min(0.05, (now - lastFrame) / 1000), settings.shake / 100);
+  lastFrame = now;
+  for (let i = 0; i < 2; i++) {
+    const st = $('stage' + i), o = off[i];
+    if (st) st.style.transform = o.x || o.y ? `translate(${o.x.toFixed(2)}px, ${o.y.toFixed(2)}px) rotate(${o.roll.toFixed(3)}deg)` : '';
+  }
+  if (feel.resting()) { shaking = false; return; }
+  requestAnimationFrame(shakeFrame);
+}
+// Squash and spring back, from the feet. A new pop replaces the old one, so two never fight.
+function pop(i, amount) {
+  const svg = $('stage' + i) && $('stage' + i).querySelector('svg');
+  if (!svg || !svg.animate || calm) return;
+  svg.getAnimations().forEach((a) => a.id === 'pop' && a.cancel());
+  svg.animate([{ transform: `scale(${1 + amount}, ${1 - amount})` }, { transform: 'scale(1, 1)' }], { duration: 200, easing: 'cubic-bezier(.34, 1.56, .64, 1)', id: 'pop' });
+}
+function feedback(tier, i) {
+  if (quiet) return;
+  const f = Feel.TIERS[tier], now = performance.now() / 1000, st = $('stage' + i);
+  feel.addTrauma(i, f.trauma);
+  if (tier === 'large') feel.addTrauma(1 - i, f.trauma * 0.3);
+  if (speed === 1) feel.hitStop(now, f.stop); // no freezes while fast-forwarding
+  pop(i, f.pop);
+  if (f.flash && st) {
+    const svg = st.querySelector('svg');
+    // At most three flashes a second, and none at all with "Reduce flashing": a soft tint instead.
+    if (!settings.lessFlash && svg && svg.animate && feel.mayFlash(now)) svg.animate([{ filter: 'brightness(1.9) saturate(.4)' }, { filter: 'none' }], { duration: 160 });
+    else { st.classList.remove('tint'); void st.offsetWidth; st.classList.add('tint'); }
+  }
+  if (!shaking) { shaking = true; lastFrame = performance.now(); requestAnimationFrame(shakeFrame); }
+}
+
+function nameOf(c) {
+  const word = (socket) => c.at[socket]?.name.split(' ')[0];
+  const a = word('head'), b = word('core');
+  if (!a && !b) return c.parts.length ? 'Scrap' : 'Blank';
+  if (!a || !b) return (a || b) + 'ling';
+  return a.slice(0, Math.ceil(a.length / 2)) + b.toLowerCase().slice(Math.floor(b.length / 2));
+}
+
+// Saved builds ("ghosts"): every build you fight with in a draft run is stored with the rival
+// number it fought at, and later runs can meet it at that same spot on the ladder.
+const STORE_KEY = 'patchwork-beasts-v4', GHOST_CHANCE = 0.5, GHOSTS_PER_RANK = 12;
+function loadStore() {
+  const r = G.loadSlot(disk, STORE_KEY, 'profile'), data = r.data;
+  if (!data) return { run: 0, ghosts: [] };
+  const ghosts = data.ghosts.filter((g) => g && g.sel && Object.values(g.sel).every((id) => G.PART_BY_ID[id]));
+  return { ...data, run: data.run || 0, ghosts };
+}
+function saveStore() {
+  const err = G.saveSlot(disk, STORE_KEY, store);
+  if (err && !saveWarned) { saveWarned = true; notice(`Your saved builds could not be written (${err}). You can keep playing; new builds will not be kept.`); }
+}
+let store = loadStore();
+
+function saveGhost(won) {
+  if (!me.parts.length) return;
+  const key = (sel) => G.SOCKET_IDS.map((id) => sel[id] || '').join();
+  store.ghosts = store.ghosts.filter((g) => g.rank !== rank || key(g.sel) !== key(me.sel));
+  store.ghosts.push({ sel: { ...me.sel }, apex: me.apex, genes: [...genes], levels: levels(), quirk, rank, won, run: store.run });
+  const here = store.ghosts.filter((g) => g.rank === rank);
+  if (here.length > GHOSTS_PER_RANK) store.ghosts.splice(store.ghosts.indexOf(here[0]), 1);
+  saveStore();
+}
+
+function pickGhosts() {
+  const r = rng('ghosts'), at = {};
+  G.LADDERS.draft.forEach((_, i) => {
+    const mine = store.ghosts.filter((g) => g.rank === i), a = r(), b = r();
+    if (mine.length && a <= GHOST_CHANCE) at[i] = mine[Math.floor(b * mine.length)];
+  });
+  return at;
+}
+// The ladder is never saved: it is rebuilt from the seed, the chosen saved builds and the habitat.
+function buildLadder() {
+  ladder = G.makeLadder(G.LADDERS[mode], G.hashSeed(seed, 'ladder'));
+  if (mode !== 'draft') return;
+  ladder = ladder.map((rival, i) => {
+    const ghost = ghostAt[i];
+    const c = ghost ? Object.assign(G.build(ghost.sel, { stage: stageOf(i), apex: ghost.apex, genes: ghost.genes || [], levels: ghost.levels || {}, quirk: ghost.quirk || null }), { ghost }) : rival;
+    return habitat ? Object.assign(G.rebuild(c, { habitat }), c.ghost ? { ghost: c.ghost } : {}) : c;
+  });
+}
+
+// ---------- the run save ----------
+// Checkpointed run: every step of a run is saved, closing the page keeps it, and a fight that
+// had started is fought again from the same seed with the same result. When a run ends, by
+// losing the last life or by clearing the ladder, its save is deleted. Saved builds are the
+// profile: they live in their own save and a lost run never touches them.
+function saveRun(pending) {
+  if (mode !== 'draft') return;
+  if (phase === 'over' || phase === 'champion') return G.clearSlot(disk, RUN_KEY);
+  const err = G.saveSlot(disk, RUN_KEY, {
+    seed, seedKind, day, fights, rank, lives, stage, sel, owned, spent, growth, genes, genesLocked, base, apex, quirk, habitat,
+    food, depth, huntOver, prey, wounds, remainsUsed, spoils, remains, nursed: [...nursed], phase: pending === true ? 'ready' : phase, pending: pending || false, dayMode, eggs, habOffer,
+    offer: (offer || []).map((p) => p.id), keepLeft, offerTitle, morphed, aim, income, active, spliceA, spliceB, ghostAt,
+  });
+  if (err && !saveWarned) { saveWarned = true; notice(`This run could not be saved (${err}). You can keep playing, but closing the page will lose it.`); }
+}
+function applyRun(d) {
+  stopPlayback();
+  mode = 'draft';
+  ({ seed, day, fights, rank, lives, stage, sel, owned, spent, growth, genes, food, remains, wounds, depth } = d);
+  huntOver = !!d.huntOver; prey = d.prey === 0 || d.prey === 1 ? d.prey : null; remainsUsed = !!d.remainsUsed; spoils = typeof d.spoils === 'string' ? d.spoils : '';
+  seedKind = d.seedKind || 'random';
+  genesLocked = d.genesLocked || 0; base = d.base || null; apex = d.apex || null; quirk = d.quirk || null; habitat = d.habitat || null;
+  nursed = new Set(d.nursed || []); eggs = d.eggs || []; habOffer = d.habOffer || [];
+  offer = (d.offer || []).map((id) => G.PART_BY_ID[id]).filter(Boolean);
+  keepLeft = d.keepLeft || 0; offerTitle = d.offerTitle || ''; morphed = !!d.morphed;
+  aim = d.aim || 'auto'; income = d.income || ''; active = d.active || 'head'; spliceA = d.spliceA || null; spliceB = d.spliceB || null;
+  ghostAt = Object.fromEntries(Object.entries(d.ghostAt || {}).filter(([, g]) => g && g.sel && Object.values(g.sel).every((id) => G.PART_BY_ID[id])));
+  phase = ['egg', 'habitat', 'draft', 'ready', 'won', 'lost'].includes(d.phase) ? d.phase : 'draft';
+  dayMode = ['menu', 'forage', 'splice', 'nurse', 'hunt'].includes(d.dayMode) ? d.dayMode : 'menu';
+  if (dayMode === 'forage' && !offer.length) dayMode = 'menu';
+  note = ''; scav = null; lastFight = null;
+  buildLadder();
+  buildTrail();
+  if (dayMode === 'hunt' && (prey === null || !trail[depth] || huntOver)) { dayMode = 'menu'; prey = null; }
+  return d.pending === 'hunt' && dayMode === 'hunt' ? 'hunt' : d.pending === true ? 'fight' : '';
+}
+// Pick up the saved run if there is one. Returns 'none', 'loaded', or 'fight' / 'hunt' (one had started).
+function restoreRun() {
+  const r = G.loadSlot(disk, RUN_KEY, 'run');
+  if (!r.data) {
+    if (r.error) notice(`Your saved run could not be opened: ${r.error}. A new run has started; your saved builds are untouched.`);
+    return 'none';
+  }
+  const pending = applyRun(r.data);
+  const refit = (r.data.refit || []).filter((id) => G.PART_BY_ID[id]).map((id) => G.PART_BY_ID[id].name);
+  if (refit.length) { notice(`The rules changed: a part now grows only where it belongs. ${refit.join(', ')} had no such socket open and ${refit.length > 1 ? 'are' : 'is'} now in your reserve.`); return pending || 'loaded'; }
+  notice(r.from === 'backup' ? 'The latest save of your run could not be read, so the one before it was opened. You may have lost your last step.' : '');
+  return pending || 'loaded';
+}
+
+function newRun(opts = {}) {
+  stopPlayback();
+  seed = opts.seed === undefined ? randomSeed() : opts.seed;
+  seedKind = opts.kind || 'random';
+  day = 0;
+  fights = 0;
+  lastFight = null;
+  habitat = null;
+  // Shared and daily seeds meet the same rivals for everyone; only a random run meets your own old builds.
+  ghostAt = mode === 'draft' && seedKind === 'random' ? pickGhosts() : {};
+  buildLadder();
+  rank = 0;
+  active = 'head';
+  aim = 'auto';
+  stage = stageOf(0);
+  base = null;
+  apex = null;
+  morphed = false;
+  note = '';
+  genes = [];
+  genesLocked = 0;
+  growth = {};
+  scav = null;
+  quirk = null;
+  habitat = null;
+  spent = {};
+  food = START_FOOD;
+  income = '';
+  remains = [];
+  trail = []; depth = 0; huntOver = false; prey = null; wounds = []; remainsUsed = false; spoils = '';
+  if (mode === 'free') {
+    owned = Object.fromEntries(G.PARTS.map((p) => [p.id, true]));
+    sel = { ...FREE_SEL };
+    lives = Infinity;
+    phase = 'ready';
+  } else {
+    store.run++;
+    saveStore();
+    owned = {};
+    sel = {};
+    lives = START_LIVES;
+    eggs = G.eggOffer(rng('eggs'), 3);
+    phase = 'egg';
+  }
+}
+
+// The egg gives the body and the quirk; the opening picks fill the other two Hatchling sockets.
+function pickEgg(i) {
+  const egg = eggs[i];
+  quirk = egg.quirk;
+  owned[egg.body] = true;
+  sel.core = egg.body;
+  startDay();
+  render();
+}
+// Moving to a habitat: from now on the fights happen there, so the rivals are rebuilt in it.
+function pickHabitat(id) {
+  habitat = id;
+  ladder = ladder.map((c) => Object.assign(G.rebuild(c, { habitat }), c.ghost ? { ghost: c.ghost } : {}));
+  startDay();
+  render();
+}
+const taken = () => ({ ...owned, ...spent });
+const unfound = (kind) => G.PARTS.filter((p) => !taken()[p.id] && (!kind || p.kind === kind));
+// Today's wild creatures. They follow from the seed, the day and where you live, not from what you did.
+function buildTrail() {
+  trail = mode === 'draft' && day > 0 && phase !== 'egg' && phase !== 'habitat' ? G.huntTrail(rng('trail', day), { stage, habitat, growth: G.LADDERS.draft[rank][3] || 0 }) : [];
+}
+function startDay() {
+  dayMode = 'menu';
+  nursed = new Set();
+  phase = 'draft';
+  day++;
+  depth = 0; huntOver = false; prey = null; remainsUsed = false; spoils = '';
+  wounds = []; // a night's rest heals them
+  buildTrail();
+}
+// Back to the day's menu after an action.
+function endAction() {
+  dayMode = 'menu';
+  prey = null;
+  render();
+}
+// An offer of parts to keep some of.
+function openOffer(parts, keep, title) {
+  offer = parts;
+  keepLeft = Math.min(keep, parts.length);
+  offerTitle = title;
+  dayMode = 'forage';
+  render();
+}
+// The remains of the rival you beat: one of its parts, the ones you cut off first.
+const remainsLeft = () => (remainsUsed ? [] : remains.filter((id) => !taken()[id]));
+function visitRemains() {
+  remainsUsed = true;
+  food -= COST.remains;
+  openOffer(remains.filter((id) => !taken()[id]).slice(0, 3).map((id) => G.PART_BY_ID[id]), 1, `The rival's remains: pick a part to keep`);
+}
+function mend() {
+  food -= COST.mend;
+  wounds = [];
+  endAction();
+}
+// Your sockets whose part is wounded, as the part health they start a fight with.
+const woundLimb = () => Object.fromEntries(G.OUTER.filter((s) => me.sel[s] && wounds.includes(me.sel[s])).map((s) => [s, 0]));
+// What cutting a part off a wild creature would give you.
+function spoilOf(id) {
+  if (spent[id]) return 'used';                 // spliced away earlier: gone for this run
+  if (!owned[id]) return 'new';
+  const worn = Object.values(sel).includes(id) || genes.includes(id);
+  return worn && !nursed.has(id) && levelOfPart(id) < 3 ? 'grow' : 'have';
+}
+const SPOIL = { new: 'new', grow: 'yours grows', have: 'you have it', used: 'used up' };
+const packParts = (pack) => pack.flatMap((c) => G.OUTER.filter((s) => c.at[s]).map((s) => c.at[s]));
+const packTitle = (pack) => (pack.length > 1 ? `Pack of ${pack.length}` : nameOf(pack[0]));
+const canHunt = (d) => d === depth && !huntOver && food >= G.HUNT_COST[d];
+// The creature in the arena: the wild one you are looking at, else the next rival.
+const foe = () => (mode === 'draft' && phase === 'draft' && dayMode === 'hunt' && prey !== null && trail[depth] ? trail[depth][prey].pack[0] : ladder[rank]);
+// Nurse: parts on the body or in the genome that can still grow, each once a day.
+const nurseable = () => [...Object.values(sel), ...genes].filter((id) => !nursed.has(id) && levelOfPart(id) < 3);
+function nurse(id) {
+  food -= COST.nurse;
+  growth[id] = (growth[id] || 0) + 1;
+  nursed.add(id);
+  endAction();
+}
+// Splice: any two plain parts you hold, on the body or in reserve.
+const spliceable = () => Object.keys(owned).filter((id) => !genes.includes(id) && !G.PART_BY_ID[id].hybrid);
+const canSpliceAny = () => { const ids = spliceable().map((id) => G.PART_BY_ID[id]); return ids.some((a) => ids.some((b) => G.canSplice(a, b))); };
+function doSplice(a, b) {
+  const id = a + '+' + b, at = (x) => G.SOCKET_IDS.find((s) => sel[s] === x);
+  const sa = at(a), sb = at(b), hybrid = G.PART_BY_ID[id];
+  // The hybrid stays where its body was; failing that it takes over the ability part's socket if it fits there.
+  const to = sa || (sb && G.fits(hybrid, sb) ? sb : null);
+  for (const [x, socket] of [[a, sa], [b, sb]]) {
+    if (!socket) continue;
+    delete sel[socket];
+    if (base && base[socket] === x) delete base[socket];
+  }
+  if (to) { sel[to] = id; if (base && !base[to]) base[to] = id; } // already grown in: not a graft
+  growth[id] = Math.max(growth[a] || 0, growth[b] || 0);
+  for (const x of [a, b]) { delete owned[x]; delete growth[x]; spent[x] = true; }
+  wounds = wounds.filter((x) => x !== a && x !== b); // the hybrid is new tissue
+  owned[id] = true;
+  spliceA = spliceB = null;
+  food -= COST.splice;
+  endAction();
+}
+// Where a newly won part goes: its own socket if that is open, empty and within the graft
+// limit, else another socket it fits (a limb on the other pair of legs). undefined: it stays in reserve.
+function freeSocket(part) {
+  const ok = (id) => isOpen(id) && !sel[id] && G.fits(part, id) && allowed({ ...sel, [id]: part.id });
+  return ok(part.home) ? part.home : G.SOCKET_IDS.find(ok);
+}
+function pick(id) {
+  const part = G.PART_BY_ID[id], to = freeSocket(part);
+  owned[id] = true;
+  if (to) sel[to] = id;
+  offer = offer.filter((p) => p.id !== id);
+  if (--keepLeft > 0 && offer.length) return render();
+  endAction();
+}
+
+// Put a part into the active socket if it grows there (else into the socket where it does), move
+// a limb to the other pair of legs, or take the part off if it is already there.
+// Refused when it would be a second graft on a grown-in body.
+function placePart(id) {
+  const part = G.PART_BY_ID[id];
+  if (active === 'gene') return absorb(id);
+  if (genes.includes(id)) {
+    note = `<b>${part.name} is in your genome.</b> ${genes.indexOf(id) < genesLocked ? 'It was absorbed for good.' : 'Release it from the genome first.'}`;
+    return;
+  }
+  const from = G.SOCKET_IDS.find((s) => sel[s] === id);
+  // Into the chosen socket if it grows there; otherwise where it does grow (a free socket first).
+  // A part that is already on, and cannot move to the chosen socket, comes off.
+  const homes = G.SOCKET_IDS.filter((s) => G.fits(part, s)), free = homes.filter((s) => isOpen(s) && !sel[s]);
+  const to = G.fits(part, active) ? active : from || free[0] || homes.find(isOpen) || part.home;
+  if (!isOpen(to)) {
+    note = `<b>${part.name} grows only on the ${SOCKET_NAME[to].toLowerCase()}, and that socket opens when you become ${article(opensAt(to))} ${opensAt(to)}.</b> Until then you can keep it in reserve or absorb it into your genome.`;
+    return;
+  }
+  if (to !== active && !from) active = to; // show where it went
+  const next = { ...sel };
+  if (from === to) delete next[to];
+  else {
+    const displaced = next[to];
+    next[to] = id;
+    if (from && displaced) next[from] = displaced; // swap places
+    else if (from) delete next[from];
+  }
+  if (!allowed(next)) { note = graftNote(); return; }
+  note = '';
+  sel = next;
+}
+
+// Absorb a part into the genome (taking it off the body first if it is attached), or release
+// it again if it has not fought as a gene yet.
+function absorb(id) {
+  const part = G.PART_BY_ID[id], slots = G.geneSlots(stage, quirk);
+  if (genes.includes(id)) return release(id);
+  if (genes.length >= slots) {
+    note = `<b>Your genome is full.</b> It holds ${slots} gene${slots > 1 ? 's' : ''} at this stage${G.STAGES[stage + 1] && mode === 'draft' ? ', and one more at each new life stage' : ''}.`;
+    return;
+  }
+  const next = { ...sel }, from = G.SOCKET_IDS.find((s) => sel[s] === id);
+  if (from) delete next[from];
+  if (!allowed(next)) { note = graftNote(); return; }
+  note = '';
+  sel = next;
+  genes.push(id);
+}
+function release(id) {
+  const i = genes.indexOf(id);
+  if (i < genesLocked) { note = `<b>${G.PART_BY_ID[id].name} was absorbed for good.</b> A gene is permanent once you have fought with it.`; return; }
+  genes.splice(i, 1);
+  note = '';
+}
+
+// ---------- rendering ----------
+// How each flow status reads in the fighter panel and on draft cards.
+const FLOW = {
+  balanced: { cls: 'good', label: 'Balanced', short: 'fed' },
+  short: { cls: 'warn', label: 'Eaters go hungry some of the time', short: 'partly fed' },
+  surplus: { cls: 'warn', label: 'More made than eaten: spills slowly', short: 'spills slowly' },
+  spill: { cls: 'bad', label: 'Nothing eats it: it spills and hurts you', short: 'nothing eats it' },
+  starved: { cls: 'bad', label: 'Nothing makes it: the eater does nothing', short: 'nothing makes it' },
+  apart: { cls: 'bad', label: 'Maker and eater do not touch', short: 'maker and eater do not touch' },
+};
+const partNames = (rules) => [...new Set(rules.map((r) => r.part.name))].join(', ');
+
+function flowHTML(c) {
+  const rows = G.RES_IDS.filter((res) => c.flow[res].status !== 'none').map((res) => {
+    const f = c.flow[res], info = FLOW[f.status];
+    const cls = info.cls === 'good' && (f.orphans.length || f.hungry.length) ? 'warn' : info.cls;
+    const feeds = [...new Set(f.links.map((l) => l.from.part.name))].map((name) =>
+      `${name} → ${partNames(f.links.filter((l) => l.from.part.name === name).map((l) => l.to))}`).join('; ');
+    return `<li class="${cls}"><b class="r-${res}">${G.RES[res]}</b> makes ${f.makes.toFixed(1)}/s · eats ${f.eats.toFixed(1)}/s
+      <em>${info.label}</em>
+      ${feeds ? `<small>${feeds}</small>` : ''}
+      ${f.links.length && f.hungry.length ? `<small class="bad">Out of reach of a maker: ${partNames(f.hungry)}</small>` : ''}
+      ${f.links.length && f.orphans.length ? `<small class="bad">Feeds nobody: ${partNames(f.orphans)}</small>` : ''}</li>`;
+  });
+  if (!rows.length) rows.push(`<li class="none">No feeding yet. Put a part that makes something next to a part that eats it.</li>`);
+  return `<ul class="flow">${rows.join('')}</ul>`;
+}
+
+function statsHTML(c) {
+  const s = c.stats;
+  const cells = [
+    ['Health', s.hp], ['Attack', s.atk], ['Attacks/sec', s.spd.toFixed(2)],
+    ['Armor', s.armor], ['Dodge', s.dodge + '%'], ['Crit', s.crit + '%'], ['Socket holds', s.cap],
+  ];
+  return `<div class="stats">${cells.map(([k, v]) => `<div class="stat"><small>${k}</small>${v}</div>`).join('')}</div>`;
+}
+
+const lvTag = (part) => (part.level > 1 ? ` <em class="lv">Lv ${part.level}</em>` : '');
+// Rival panel: buttons to choose which of its parts your hits wound.
+function aimHTML(rival) {
+  const auto = G.autoAim(rival);
+  const btn = (id, label) => `<button data-aim="${id}" class="${aim === id ? 'on' : ''}">${label}</button>`;
+  return `<div class="aim"><span>${rival.wild ? 'You keep what you cut off. Aim at' : 'Aim your hits at'}</span>
+    ${btn('auto', auto ? `Auto (${SOCKET_NAME[auto]})` : 'Auto')}
+    ${G.OUTER.filter((s) => rival.limb[s]).map((s) => btn(s, `${SOCKET_NAME[s]}: ${rival.at[s].name}${lvTag(rival.at[s])} <i class="k-${rival.at[s].kind}">${rival.at[s].kinds.join(' + ')}</i>`)).join('')}</div>
+    ${rival.at.core ? `<div class="partlist">Core: ${rival.at.core.name}${lvTag(rival.at.core)} (cannot be severed)</div>` : ''}
+    ${rival.apex ? `<div class="partlist">Apex part: ${rival.at[rival.apex].name} (ability fires twice)</div>` : ''}
+    ${rival.genes.length ? `<div class="partlist">Genes (half pace, cannot be severed): ${rival.genes.map((g) => g.name.replace(' gene', '')).join(', ')}</div>` : ''}`;
+}
+
+function fighterHTML(c, i) {
+  const who = (!i ? 'Your creature' : c.wild ? WILD_NAME[c.wild] : c.ghost ? `Your build from run ${c.ghost.run} (${c.ghost.won ? 'won' : 'lost'} here)` : 'Rival') + ' · ' + G.STAGES[c.stage].name + (c.quirk ? ' · ' + G.QUIRK_BY_ID[c.quirk].name : '');
+  const hitFirst = G.autoAim(c), other = foe();
+  const hurt = !i && mode === 'draft' ? Object.keys(woundLimb()) : [];
+  const bites = other.aim === 'random' ? 'This one bites wherever it can reach.'
+    : hitFirst ? `${other.wild ? 'It' : 'The rival'} aims at your ${SOCKET_NAME[hitFirst].toLowerCase()} first (${c.at[hitFirst].name}).` : '';
+  return `
+    <div class="fig">
+      <div class="who${c.ghost ? ' ghost' : ''}">${who}</div>
+      <div class="name">${nameOf(c)}</div>
+      <div class="stage" id="stage${i}">${drawCreature(c, i === 1, new Set(hurt))}<div id="stores${i}"></div></div>
+      <div class="hpbar"><div class="hpfill" id="hp${i}"></div><span id="hptxt${i}"></span></div>
+      <div class="limbs" id="limbs${i}"></div>
+    </div>
+    <div class="details">
+      ${flowHTML(c)}
+      ${statsHTML(c)}
+      <div class="fedline" id="fed${i}"></div>
+      ${i ? aimHTML(c) : bites ? `<div class="partlist">${bites}</div>` : ''}
+      ${hurt.length ? `<div class="partlist bad"><b>Wounded:</b> ${hurt.map((s) => c.at[s].name).join(', ')}. ${hurt.length > 1 ? 'They start' : 'It starts'} today's fights cut off. Mend at your den, or it heals overnight.</div>` : ''}
+    </div>`;
+}
+
+// Health bar, part health of every outer part, and a badge on the picture for every socket that is holding something.
+function setBars(i, c, hp, store, limb) {
+  limb = limb || c.limb;
+  $('limbs' + i).innerHTML = G.OUTER.filter((s) => c.limb[s]).map((s) =>
+    `<span class="limb${limb[s] > 0 ? '' : ' gone'}"><i style="width:${(limb[s] / c.limb[s]) * 100}%"></i><span>${SOCKET_NAME[s]} ${limb[s]}</span></span>`).join('');
+  $('hp' + i).style.width = Math.max(0, (hp / c.stats.hp) * 100) + '%';
+  $('hptxt' + i).textContent = `${Math.max(0, Math.ceil(hp))} / ${c.stats.hp}`;
+  $('stores' + i).innerHTML = !store ? '' : G.SOCKET_IDS.map((id) => {
+    const bits = G.RES_IDS.filter((res) => store[id][res] > 0)
+      .map((res) => `<b class="r-${res}${store[id][res] >= c.cap[id] ? ' full' : ''}">${store[id][res]}</b>`);
+    if (!bits.length) return '';
+    const [x, y] = onPicture(c, AT[id]);
+    return `<span class="store" style="left:${((i ? 260 - x : x) / 260) * 100}%;top:${(y / 180) * 100}%">${bits.join(' ')}</span>`;
+  }).join('');
+}
+
+function partHTML(p, attrs, extra) {
+  return `
+    <button class="part${attrs.cls || ''}" ${attrs.data}${attrs.disabled ? ' disabled' : ''}>
+      ${extra.top || ''}
+      <span class="phead"><span class="pname">${p.name}${lvTag(p)}</span>${extra.tag || ''}</span>
+      <span class="kline">${p.kinds.map((k) => `<span class="k-${k}" title="${KINGDOM[k].text}">${k} · ${KINGDOM[k].trait}</span>`).join(' + ')}</span>
+      ${Object.keys(p.stats).length ? `<span class="pdesc">${G.describe(p.stats)}</span>` : ''}
+      ${p.rules.map((r) => `<span class="prule">${tint(G.ruleText(r))}</span>`).join('')}
+      ${extra.bottom || ''}
+    </button>`;
+}
+
+const article = (name) => (/^[AEIOU]/.test(name) ? 'an' : 'a');
+const opensAt = (id) => G.STAGES.find((st) => st.sockets.includes(id)).name;
+// What each socket takes, for an empty socket on the body map.
+const TAKES = { head: 'a head', core: 'a body', front: 'a front or hind limb', hind: 'a front or hind limb', tail: 'a tail', back: 'a back part' };
+// What the current life stage allows, shown above the body map.
+function stageInfo() {
+  const st = G.STAGES[stage], next = G.STAGES[stage + 1];
+  if (note) return { warn: true, html: note + (grafts(sel) ? ' <button data-undo>Undo graft</button>' : '') };
+  if (mode === 'free') return { html: `<b>Free build.</b> Apex stage: every socket is open. Each part grows where it belongs; limbs fit either pair of legs.` };
+  if (!base) {
+    const fresh = st.sockets.filter((s) => stage && !G.STAGES[stage - 1].sockets.includes(s)).map((s) => SOCKET_NAME[s]);
+    const lead = morphed ? `<b>Metamorphosis!</b> ${st.apex ? 'You have reached your Apex form.' : `You are now ${article(st.name)} ${st.name}.`}` : `<b>${st.name}.</b>`;
+    return { html: `${lead} ${fresh.length ? `New socket${fresh.length > 1 ? 's' : ''}: ${fresh.join(', ')}. ` : ''}${st.apex ? 'Choose an apex part below. ' : ''}Change any part now: once you fight, your parts are grown in.` };
+  }
+  const until = next ? `until you become ${article(next.name)} ${next.name}` : 'for the rest of the run';
+  const left = graftLimit() - grafts(sel);
+  if (grafts(sel)) return { html: `<b>Graft made${left ? `, ${left} left` : ''}.</b> The rest is grown in ${until}. <button data-undo>Undo graft${grafts(sel) > 1 ? 's' : ''}</button>` };
+  return { html: `<b>Grown in</b> ${until}. You have ${left > 1 ? 'two grafts' : 'one graft'} before this fight: put one part into one socket, or take one off.` };
+}
+
+// The body map: one tile per socket, laid out like the body, with a line for every link.
+const MAP_AT = { back: [162, 34], tail: [52, 116], core: [162, 130], head: [272, 116], hind: [96, 226], front: [228, 226] };
+function renderMap() {
+  const info = stageInfo();
+  $('stageinfo').className = info.warn ? 'warn' : '';
+  $('stageinfo').innerHTML = info.html;
+  const edges = [];
+  for (const a of G.SOCKET_IDS) for (const b of me.touch[a]) if (a < b && isOpen(a) && isOpen(b)) edges.push([a, b]);
+  const links = G.RES_IDS.flatMap((res) => me.flow[res].links.map((l) => ({ res, a: l.from.at, b: l.to.at })));
+  const lines = edges.map(([a, b]) => {
+    const feed = links.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+    const [x1, y1] = MAP_AT[a], [x2, y2] = MAP_AT[b];
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${feed ? `var(--${feed.res})` : '#3d4356'}" stroke-width="${feed ? 4 : 2}"${feed ? '' : ' stroke-dasharray="4 5"'}/>`;
+  }).join('');
+  const hungry = new Set(G.RES_IDS.flatMap((res) => me.flow[res].hungry));
+  const orphans = new Set(G.RES_IDS.flatMap((res) => me.flow[res].orphans));
+  const tiles = G.SOCKET_IDS.map((id) => {
+    const [x, y] = MAP_AT[id];
+    const at = `data-socket="${id}" style="left:${x}px;top:${y}px"`;
+    if (!isOpen(id)) return `<button class="sock closed" ${at} disabled><small>${SOCKET_NAME[id]}</small><i>grows at ${opensAt(id)}</i></button>`;
+    const part = me.at[id];
+    const tags = [...new Set(me.rules.filter((r) => r.at === id && !r.part.gene).flatMap((r) => [
+      r.eat && `<i class="${hungry.has(r) ? 'bad' : ''}">eats ${tint(G.RES[r.eat[0]])}</i>`,
+      r.make && `<i class="${orphans.has(r) ? 'bad' : ''}">makes ${tint(G.RES[r.make[0]])}</i>`,
+    ]).filter(Boolean))].join('');
+    const graft = base && (sel[id] || '') !== (base[id] || '');
+    // Growth so far, and how much more it needs for the next level.
+    const quick = quirk === 'quick' ? 1 : 0;
+    const pts = part ? growth[part.id] || 0 : 0, lvl = G.levelOf(pts, quick);
+    const grow = !part || mode !== 'draft' ? '' : `<i class="lvl">Lv ${lvl}${lvl < 3 ? ` · ${G.LEVEL_AT[lvl - 1] - quick - pts} to grow` : ''}</i>`;
+    return `<button class="sock${id === active ? ' active' : ''}${part ? '' : ' empty'}${me.apex === id ? ' apex' : ''}" ${at}>
+      <small>${SOCKET_NAME[id]}${graft ? ' · graft' : ''}${part && wounds.includes(part.id) ? ' · <b class="bad">wounded</b>' : ''}</small><span${part ? ` class="k-${part.kind}"` : ''}>${part ? part.name : 'empty'}</span>${part ? '' : `<i>takes ${TAKES[id]}</i>`}${me.apex === id ? '<u>APEX ×2</u>' : ''}${grow}${tags}</button>`;
+  }).join('');
+  $('map').innerHTML = `<svg viewBox="0 0 324 262">${lines}</svg>${tiles}`;
+  // Apex stage: choose the part whose ability fires twice.
+  const btn = (id, label) => `<button data-apex="${id}" class="${(me.apex || '') === id ? 'on' : ''}">${label}</button>`;
+  $('apexrow').innerHTML = !G.STAGES[stage].apex ? '' : `<span>Apex part: its ability fires twice, so it makes double and tries to eat double</span>
+    ${btn('', 'None')}${G.SOCKET_IDS.filter((id) => me.at[id]).map((id) => btn(id, `${SOCKET_NAME[id]}: ${me.at[id].name}`)).join('')}`;
+  // Genome: absorbed parts, whose abilities run from the core at half pace.
+  const slots = G.geneSlots(stage, quirk);
+  $('genome').className = active === 'gene' ? 'active' : '';
+  $('genome').innerHTML = `<h4>Genome · ${me.genes.length} of ${slots} gene${slots > 1 ? 's' : ''}</h4>` +
+    me.genes.map((g) => `<span class="gene"><b>${g.name}</b>${genes.indexOf(g.id) < genesLocked ? ' <em>permanent</em>' : ` <button data-release="${g.id}">Release</button>`}<br>${
+      g.rules.length ? g.rules.map((r) => tint(G.ruleText(r))).join('; ') : G.describe(g.stats)}</span>`).join('') +
+    `<small>${active === 'gene' ? '<b>Now click a part to absorb it.</b>' : 'Click here, then a part you can spare.'} An absorbed part is gone as a part: its ability runs from your core at half pace, without its stats, and can't be cut off. Permanent once you fight.</small>`;
+}
+
+const GROUP_TITLE = { head: 'Heads', core: 'Bodies', front: 'Front limbs <span>(fit hind too)</span>', hind: 'Hind limbs <span>(fit front too)</span>', tail: 'Tails', back: 'Back parts' };
+function renderLists() {
+  const where = Object.fromEntries(Object.entries(sel).map(([socket, id]) => [id, socket]));
+  $('lists').innerHTML = ['head', 'core', 'front', 'hind', 'tail', 'back'].map((home) => `
+    <div class="slot card${active !== 'gene' && G.fits({ home }, active) ? ' fitshere' : ''}"><h3>${GROUP_TITLE[home]}${active !== 'gene' && G.fits({ home }, active) ? ` <span class="fitnote">fits the ${SOCKET_NAME[active].toLowerCase()} socket</span>` : ''}</h3><div class="parts">${
+      [...Object.keys(owned).filter((id) => id.includes('+')).map((id) => G.PART_BY_ID[id]), ...G.PARTS.filter((p) => !spent[p.id])].filter((p) => p.home === home).map((p) => partHTML(G.settled(G.grown(p, levelOfPart(p.id)), habitat), {
+        cls: (where[p.id] ? ' on' : '') + (where[p.id] === active ? ' here' : '') + (owned[p.id] ? '' : ' locked') + (genes.includes(p.id) ? ' gene' : ''),
+        data: `data-id="${p.id}"`,
+        disabled: !owned[p.id],
+      }, { tag: genes.includes(p.id) ? `<span class="kind ingene">in genome</span>` : where[p.id] ? `<span class="kind placed">in ${SOCKET_NAME[where[p.id]]}</span>`
+        : growth[p.id] ? `<span class="kind wither">withers if left off</span>` : '' })).join('')
+    }</div></div>`).join('');
+}
+
+// What a habitat would do to your creature as it stands, and to the next rival.
+function habitatPreview(id) {
+  const line = (c) => {
+    const there = G.rebuild(c, { habitat: id });
+    const bits = G.RES_IDS.filter((res) => there.flow[res].status !== c.flow[res].status || there.flow[res].makes !== c.flow[res].makes)
+      .map((res) => `<span class="${FLOW[there.flow[res].status].cls}">${G.RES[res]}: ${FLOW[there.flow[res].status].short}</span>`);
+    if (there.limb.head !== c.limb.head || Object.keys(there.limb).some((k) => there.limb[k] !== c.limb[k])) bits.push('parts easier to cut off');
+    if (there.spill !== c.spill) bits.push(`spills cost ${there.spill} per point`);
+    const links = (x) => G.RES_IDS.reduce((n, res) => n + x.flow[res].links.length, 0);
+    if (links(there) !== links(c)) bits.push(`${links(there)} feeds instead of ${links(c)}`);
+    return bits.join(' · ') || 'no change';
+  };
+  return `You: ${line(me)}<br>Next rival: ${line(ladder[rank])}`;
+}
+
+function renderDraft() {
+  const el = $('draft');
+  el.hidden = phase !== 'draft' && phase !== 'egg' && phase !== 'habitat';
+  if (el.hidden) return;
+  if (phase === 'egg') {
+    el.innerHTML = `<h2>Choose your egg<span>a body and one quirk, both for the whole run</span></h2>
+      <div class="offer">${eggs.map((egg, i) => {
+        const q = G.QUIRK_BY_ID[egg.quirk];
+        return partHTML(G.PART_BY_ID[egg.body], { data: `data-egg="${i}"` }, { top: `<span class="pslot scav">Quirk · ${q.name}: ${q.text}</span>` });
+      }).join('')}</div>
+      <div class="seedrow"><span>Seed <b class="seed">${G.seedText(seed)}</b>${SEED_KIND[seedKind]}</span><button data-seedact="copy">Copy</button>
+        ${seedKind === 'daily' ? '' : `<button data-seedact="daily">Play today's daily run</button>`}
+        <label>or enter a seed <input id="seedin" maxlength="7" autocomplete="off" spellcheck="false"></label><button data-seedact="enter">Play this seed</button>
+        <span>${store.daily && store.daily.date === today() ? `Today's daily run: you ${store.daily.cleared ? 'cleared the ladder' : `beat ${store.daily.beaten} of ${ladder.length}`} on your first try.` : 'The daily run is the same for everyone, once a day.'}</span>
+      </div>`;
+    return;
+  }
+  if (phase === 'habitat') {
+    el.innerHTML = `<h2>Choose a habitat<span>where your ${G.STAGES[stage].name} lives and fights</span></h2>
+      <div class="offer two">${habOffer.map((id) => {
+        const h = G.HABITAT_BY_ID[id];
+        return `<button class="part hab" data-habitat="${id}">
+          <span class="phead"><span class="pname">${h.name}</span></span>
+          <span class="prule"><b>${h.text[0].toUpperCase() + h.text.slice(1)}</b>, for both creatures</span>
+          <span class="prule">More <span class="k-${h.kinds[0]}">${h.kinds[0]}</span> and <span class="k-${h.kinds[1]}">${h.kinds[1]}</span> parts on the creatures you hunt there</span>
+          <span class="preview">${habitatPreview(id)}</span>
+        </button>`;
+      }).join('')}</div>`;
+    return;
+  }
+  const left = `<span class="foodnow">${food} food</span>`;
+  const chip = (id, attr, on, extra) => `<button class="chip${on ? ' on' : ''}" ${attr}="${id}">${G.PART_BY_ID[id].name}${extra || ''}</button>`;
+  if (dayMode === 'menu') {
+    const card = (attr, title, cost, text, ok, used) => `<button class="part${used ? ' usedsite' : ''}" ${attr}${ok ? '' : ' disabled'}>
+      <span class="phead"><span class="pname">${title}</span><span class="cost">${used ? 'visited' : cost + ' food'}</span></span><span class="prule">${text}</span></button>`;
+    const hab = G.HABITAT_BY_ID[habitat], place = hab ? 'the ' + hab.name : 'the land around your nest';
+    el.innerHTML = `<h2>Your day before rival ${rank + 1}<span>You have ${left}. What you don't spend, you keep.</span></h2>
+      <div class="dayrow">At your den</div>
+      <div class="acts four">
+        ${card('data-act="splice"', 'Splice', COST.splice, 'Fuse two of your parts into one hybrid: the body of one, the ability of the other, both kingdoms\' traits.', canSpliceAny() && food >= COST.splice)}
+        ${card('data-act="nurse"', 'Nurse', COST.nurse, 'One part on your body or in your genome gains 1 growth. Each part once a day.', nurseable().length > 0 && food >= COST.nurse)}
+        ${card('data-act="mend"', 'Mend', COST.mend, wounds.length ? `Your wounded parts are whole again: ${wounds.map((id) => G.PART_BY_ID[id].name).join(', ')}.` : 'Nothing is wounded.', wounds.length > 0 && food >= COST.mend)}
+        ${remains.length ? card('data-act="remains"', `The rival's remains`, COST.remains, 'Keep one part of the rival you beat, the ones you cut off first.', remainsLeft().length > 0 && food >= COST.remains, remainsUsed) : ''}
+      </div>
+      <div class="dayrow">The hunt · ${place} · go as deep as you dare, one depth after another</div>
+      <div class="prule huntrule">You keep <b>every part you cut off</b>, win or lose. Aim decides what you bring home. A part of yours that is cut off stays <b>wounded</b> for the rest of today, the rival's fight included. If you are beaten, you limp home and the hunt is over for the day.</div>
+      ${spoils ? `<div class="spoils">${spoils}</div>` : ''}
+      <div class="trail">${trail.map((ways, d) => `<div class="depth${d < depth ? ' done' : d > depth || huntOver ? ' far' : ''}">
+          <h4>${DEPTHS[d]} · ${G.HUNT_COST[d]} food <span>${d < depth ? 'done' : huntOver ? 'out of reach today' : d > depth ? 'after the ' + DEPTHS[d - 1].toLowerCase() : 'choose one'}</span></h4>
+          ${ways.map((way, i) => `<button class="part prey" data-prey="${i}" data-depth="${d}"${canHunt(d) ? '' : ' disabled'}>
+            <span class="phead"><span class="pname">${packTitle(way.pack)}</span><span class="cost">${way.pack.length > 1 ? 'no rest between' : way.pack[0].wild}</span></span>
+            <span class="pics">${way.pack.map((c) => `<span class="pic">${drawCreature(c, true)}</span>`).join('')}</span>
+            <span class="prule">${packParts(way.pack).map((p) => `<span class="k-${p.kind}">${p.name}</span> <i class="sp-${spoilOf(p.id)}">${SPOIL[spoilOf(p.id)]}</i>`).join(' · ')}</span>
+          </button>`).join('')}
+        </div>`).join('')}</div>
+      <div class="dayfoot">When you are done, press <b>Fight rival ${rank + 1}</b>. You can still graft and absorb as usual.</div>`;
+    return;
+  }
+  if (dayMode === 'hunt' && prey !== null && trail[depth]) {
+    const hab = G.HABITAT_BY_ID[habitat], place = hab ? 'the ' + hab.name : 'the land around your nest';
+    const way = trail[depth][prey], pack = way.pack, elder = pack.some((c) => c.wild === 'elder');
+    el.innerHTML = `<h2>The hunt: ${packTitle(pack)}<span>${DEPTHS[depth]} of ${place} · ${G.HUNT_COST[depth]} food · you have ${left}</span></h2>
+      <div class="prule huntrule">It is in the arena above. <b>Aim at the part you want</b> with the buttons under it: what you cut off is yours, win or lose.
+        ${pack.length > 1 ? ` A pack comes at you one after another with no rest: your health and your cut-off parts carry over, and your aim holds for each of them that has that part.` : ''}
+        ${elder ? ` An elder goes for your most useful part. What you cut off it comes already grown (${ELDER_GROWTH} growth).` : ''}</div>
+      <div class="chips">${pack.map((c, k) => `<span class="pslot">${pack.length > 1 ? `${k + 1}. ` : ''}${nameOf(c)} (${c.wild}, ${c.stats.hp} health): ${G.OUTER.filter((sk) => c.at[sk]).map((sk) => `<span class="k-${c.at[sk].kind}">${c.at[sk].name}</span> <i class="sp-${spoilOf(c.at[sk].id)}">${SPOIL[spoilOf(c.at[sk].id)]}</i>`).join(' · ')}</span>`).join('')}</div>
+      <div class="dayfoot"><button data-act="menu">Back to the den</button> Looking costs nothing. Press <b>Hunt</b> above to go.</div>`;
+    return;
+  }
+  if (dayMode === 'nurse') {
+    el.innerHTML = `<h2>Nurse a part<span>${left}</span></h2>
+      <div class="chips">${nurseable().map((id) => chip(id, 'data-nurse', false, `<small>Lv ${levelOfPart(id)} · ${growth[id] || 0} growth</small>`)).join('')}</div>
+      <div class="dayfoot"><button data-act="menu">Back</button> Backing out costs nothing.</div>`;
+    return;
+  }
+  if (dayMode === 'splice') {
+    const ids = spliceable(), A = G.PART_BY_ID[spliceA], B = G.PART_BY_ID[spliceB];
+    const hybrid = A && B && G.canSplice(A, B) ? G.PART_BY_ID[spliceA + '+' + spliceB] : null;
+    const givers = ids.filter((id) => G.PART_BY_ID[id].rules.length);
+    el.innerHTML = `<h2>Splice two parts<span>${left}</span></h2>
+      <div class="splicerow">
+        <div><h4>Keep the body of (stats, where it fits, how it looks)</h4><div class="chips">${ids.map((id) => chip(id, 'data-body', id === spliceA)).join('')}</div></div>
+        <div><h4>Give it the ability of</h4><div class="chips">${givers.map((id) => `<button class="chip${id === spliceB ? ' on' : ''}" data-giver="${id}"${id === spliceA ? ' disabled' : ''}>${G.PART_BY_ID[id].name}</button>`).join('')}</div></div>
+      </div>
+      ${hybrid ? `<div class="hybrid">${partHTML(G.settled(hybrid, habitat), { data: 'data-act="confirm"' }, { top: '<span class="pslot scav">The hybrid · click to splice</span>', bottom: `<span class="preview">Uses up ${A.name} and ${B.name}. It starts with the higher growth of the two.</span>` })}</div>` : '<div class="pslot">Choose one part in each row to see the hybrid.</div>'}
+      <div class="dayfoot"><button data-act="menu">Back</button> Backing out costs nothing.</div>`;
+    return;
+  }
+  el.innerHTML = `<h2>${keepLeft > 1 ? `${offerTitle} (${keepLeft} to go)` : offerTitle}<span>${left}</span></h2>
+    <div class="offer">${offer.map((p) => {
+      const to = freeSocket(p);
+      // What it would do to each resource it touches, in the socket it would land in.
+      let preview = '';
+      if (to) {
+        const next = G.build({ ...sel, [to]: p.id }, { stage, genes, levels: levels(), quirk, habitat });
+        const touched = [...new Set(p.rules.flatMap((r) => [r.eat, r.make].filter(Boolean).map((x) => x[0])))];
+        preview = touched.map((res) => {
+          const info = FLOW[next.flow[res].status];
+          return `<span class="${info.cls}">${G.RES[res]}: ${info.short}</span>`;
+        }).join(' · ');
+      }
+      return partHTML(G.settled(p, habitat), { data: `data-pick="${p.id}"` }, {
+        top: `<span class="pslot">${to ? 'goes in the ' + SOCKET_NAME[to] + ' socket' : grafts(sel) ? 'graft already made: goes to your reserve' : 'no empty socket: goes to your reserve, graft it over a part if you like'}</span>`,
+        bottom: preview ? `<span class="preview">There: ${preview}</span>` : '',
+      });
+    }).join('')}</div>
+    <div class="dayfoot"><button data-act="menu">Keep none</button> Passing is allowed; the food is already spent.</div>`;
+}
+
+const livesHTML = () => (mode === 'draft' ? `Lives <b>${'♥'.repeat(lives)}</b>${'♡'.repeat(START_LIVES - lives)}` : '');
+
+// Re-rendering replaces the buttons, so remember which one had focus and give it back.
+function focusKey() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el.closest('dialog')) return null;
+  if (el.id) return '#' + el.id;
+  const box = el.closest('[id]');
+  const data = Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+  return box ? `#${box.id}${data ? ' ' + el.tagName.toLowerCase() + data : ''}` : null;
+}
+const usable = (el) => el && el.matches('button, input, select, [tabindex]') && !el.disabled && el.offsetParent !== null;
+// opened: a new screen just appeared, so something on it must take focus.
+function restoreFocus(key, opened) {
+  if ($('settings').open) return;
+  const el = key && document.querySelector(key);
+  if (usable(el) && !opened) return el.focus({ preventScroll: true });
+  if (!key && !opened) return;
+  const first = [$('draft'), $('runend')].filter((box) => !box.hidden).map((box) => box.querySelector('button:not(:disabled)')).find(Boolean) || $('fight');
+  if (usable(first)) first.focus({ preventScroll: true });
+}
+const keepFocus = (fn) => { const key = focusKey(); fn(); restoreFocus(key, false); };
+
+function render() {
+  const focusWas = focusKey(), screen = phase + (phase === 'draft' ? ':' + dayMode : '');
+  wounds = wounds.filter((id) => owned[id]);
+  if (dayMode === 'hunt' && (prey === null || !trail[depth])) dayMode = 'menu';
+  const rival = foe();
+  if (aim !== 'auto' && !rival.limb[aim]) aim = 'auto';
+  me = G.build(sel, { aim, stage, apex, genes, levels: levels(), quirk, habitat });
+  apex = me.apex;
+  sel = { ...me.sel };
+  $('f0').innerHTML = fighterHTML(me, 0);
+  $('f1').innerHTML = fighterHTML(rival, 1);
+  setBars(0, me, me.stats.hp, null, mode === 'draft' ? { ...me.limb, ...woundLimb() } : null);
+  setBars(1, rival, rival.stats.hp);
+  $('ladder').innerHTML = 'Ladder ' + ladder.map((_, i) => `<span class="pip${i && stageOf(i) !== stageOf(i - 1) ? ' gap' : ''}${i < rank || phase === 'champion' ? ' beaten' : i === rank ? ' current' : ''}"></span>`).join('');
+  $('stage').innerHTML = mode === 'draft' ? `Stage <b>${G.STAGES[stage].name}</b> (${stage + 1} of ${G.STAGES.length})` : '';
+  const q = G.QUIRK_BY_ID[quirk], h = G.HABITAT_BY_ID[habitat];
+  $('runinfo').hidden = mode !== 'draft';
+  $('runinfo').innerHTML = `<span><b>Egg${q ? ' · ' + q.name : ''}</b> ${q ? q.text : 'not chosen yet'}</span>
+    <span><b>Seed · <span class="seed">${G.seedText(seed)}</span></b> ${SEED_KIND[seedKind] ? SEED_KIND[seedKind].slice(3) + ', ' : ''}day ${day}</span>
+    <span><b>Food · ${food}</b> earned in fights, kept if unspent</span>
+    <span><b>Habitat · ${h ? h.name : 'Nest'}</b> ${h ? `${h.text}, for both creatures; more ${h.kinds.join(' and ')} parts on what you hunt` : 'no special rule; you choose a habitat at each new life stage'}</span>`;
+  $('rankline').textContent = rival.wild ? `The hunt · ${packTitle(trail[depth][prey].pack)}` : `Rival ${rank + 1} of ${ladder.length}`;
+  $('log').innerHTML = '';
+  $('testout').textContent = '';
+  $('lives').innerHTML = livesHTML();
+  $('saved').hidden = mode !== 'draft';
+  $('savedcount').textContent = `Saved builds ${store.ghosts.length}`;
+  $('clear').textContent = 'Clear';
+  delete $('clear').dataset.armed;
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  renderDraft();
+  renderMap();
+  renderLists();
+  renderControls();
+  renderRunEnd();
+  if (mode === 'draft') checkRun();
+  restoreFocus(focusWas, screen !== lastScreen);
+  lastScreen = screen;
+  if (phase !== 'fighting') saveRun();
+}
+
+function renderControls() {
+  const fight = $('fight'), result = $('result');
+  const draft = mode === 'draft';
+  const hunting = phase === 'draft' && dayMode === 'hunt';
+  fight.disabled = phase === 'fighting' || (phase === 'draft' && dayMode !== 'menu' && !hunting) || phase === 'egg' || phase === 'habitat' || (hunting && !canHunt(depth));
+  fight.textContent = {
+    egg: 'Choose an egg first', habitat: 'Choose a habitat first',
+    draft: dayMode === 'menu' ? `Fight rival ${rank + 1}` : hunting ? `Hunt · ${G.HUNT_COST[depth]} food` : 'Finish this first', ready: 'Fight', fighting: 'Fighting…', won: 'Next rival',
+    lost: draft ? 'Pick a part and retry' : 'Fight again', champion: 'New run', over: 'New run',
+  }[phase];
+  result.className = phase === 'won' || phase === 'champion' ? 'win' : phase === 'lost' || phase === 'over' ? 'loss' : '';
+  result.textContent = {
+    won: 'Victory!', champion: 'Ladder cleared!',
+    lost: draft ? `Defeat. ${lives} ${lives === 1 ? 'life' : 'lives'} left.` : 'Defeat. Adjust your build.',
+    over: `Out of lives at rival ${rank + 1}.`,
+  }[phase] || '';
+}
+
+// ---------- battle playback ----------
+function float(i, text, cls) {
+  const el = document.createElement('span');
+  el.className = 'float ' + cls;
+  el.textContent = text;
+  el.style.left = 30 + Math.random() * 40 + '%';
+  el.addEventListener('animationend', () => el.remove());
+  $('stage' + i).appendChild(el);
+}
+function flash(i, cls) {
+  const st = $('stage' + i);
+  st.classList.remove('lunge0', 'lunge1');
+  void st.offsetWidth; // restart the animation
+  st.classList.add(cls);
+}
+function logLine(i, html) {
+  const li = document.createElement('li');
+  li.className = i === 0 ? 'you' : 'foe';
+  li.innerHTML = html;
+  $('log').prepend(li);
+}
+
+function show(e, fighters, gone) {
+  const who = (i) => (i === 0 ? 'You' : them);
+  const whose = (i) => (i === 0 ? 'Your' : them + "'s");
+  const t = e.t.toFixed(1) + 's ';
+  for (let i = 0; i < 2; i++) setBars(i, fighters[i], e.hp[i], e.store[i], e.limb[i]);
+  if (e.type === 'hit') {
+    flash(e.who, 'lunge' + e.who);
+    feedback(e.crit ? 'medium' : 'hit', 1 - e.who);
+    sfx(e.crit ? 'crit' : 'hit', 1 - e.who);
+    float(1 - e.who, '-' + e.dmg, e.crit ? 'crit' : 'hit');
+    const notes = [e.crit && 'crit', e.stun && 'stun', e.fed > 0 && 'fed'].filter(Boolean).join(', ');
+    logLine(e.who, `${t}${who(e.who)} hit for ${e.dmg}${notes ? ' (' + notes + ')' : ''}`);
+  } else if (e.type === 'miss') {
+    flash(e.who, 'lunge' + e.who);
+    sfx('miss', 1 - e.who);
+    float(1 - e.who, 'dodge', 'note');
+    logLine(e.who, `${t}${who(e.who)} missed`);
+  } else if (e.type === 'spill') {
+    feedback('small', e.who);
+    sfx(e.res, e.who);
+    float(e.who, '-' + e.dmg, 'r-' + e.res);
+    logLine(1 - e.who, tint(`${t}${whose(e.who)} ${G.RES[e.res]} spilled in the ${SOCKET_NAME[e.socket].toLowerCase()}: ${e.dmg} damage`));
+  } else if (e.type === 'reflect') {
+    feedback('small', e.who);
+    sfx('reflect', e.who);
+    float(e.who, '-' + e.dmg, 'note');
+    logLine(1 - e.who, `${t}${who(e.who)} took ${e.dmg} back`);
+  } else if (e.type === 'sever') {
+    gone[e.who].add(e.socket);
+    $('stage' + e.who).querySelector('svg').outerHTML = drawCreature(fighters[e.who], e.who === 1, gone[e.who]);
+    feedback('large', e.who);
+    sfx('sever', e.who);
+    if (audio && !quiet) audio.duck(-10, 0.35);
+    float(e.who, 'severed!', 'crit');
+    logLine(1 - e.who, `${t}<b>${e.who === 0 ? `${them} cut off your ${e.part}` : `You cut off the ${them.toLowerCase()}'s ${e.part}`}</b>${e.regrows ? ' (it will grow back)' : ''}${e.who === 1 && fighters[1].wild ? ' · yours to keep' : ''}`);
+  } else if (e.type === 'regrow') {
+    gone[e.who].delete(e.socket);
+    $('stage' + e.who).querySelector('svg').outerHTML = drawCreature(fighters[e.who], e.who === 1, gone[e.who]);
+    pop(e.who, Feel.TIERS.medium.pop);
+    sfx('regrow', e.who);
+    float(e.who, 'regrown', 'note');
+    logLine(e.who, `${t}${whose(e.who)} ${e.part} grew back`);
+  } else if (e.type === 'fatigue') {
+    float(e.who, '-' + e.dmg, 'note');
+  }
+}
+
+function stopPlayback() {
+  clearInterval(timer);
+  clearTimeout(gap);
+  timer = null;
+  quiet = false;
+  feel.reset();
+  if (audio) audio.setIntensity(0);
+}
+
+// Draft run, after a fight: parts that were well fed grow, parts left off the body wither, and
+// after a win one of the rival's parts is set aside for the next offer.
+let grewLine = '';
+function afterFight(res) {
+  const before = levels();
+  for (const s of res.grew[0]) growth[me.sel[s]] = (growth[me.sel[s]] || 0) + 1;
+  const kept = new Set([...Object.values(me.sel), ...genes]);
+  for (const id in growth) if (!kept.has(id)) growth[id] = 0;
+  const names = res.grew[0].map((s) => {
+    const id = me.sel[s], lvl = levelOfPart(id), name = G.PART_BY_ID[id].name;
+    return lvl > (before[id] || 1) ? `<b>${name} reached level ${lvl}</b>` : name;
+  });
+  grewLine = names.length ? `<span class="good">grew: ${names.join(', ')}</span>` : '<span class="bad">nothing grew</span>';
+  // Food: a day's worth, plus what the fight brought in.
+  const rival = ladder[rank], cutSockets = [...new Set(res.severed[1])];
+  const fedN = Math.min(FED_CAP, res.grew[0].length), cutN = Math.min(CUT_CAP, cutSockets.length);
+  food += DAY_FOOD + fedN + cutN;
+  income = `<span class="foodnow">food +${DAY_FOOD + fedN + cutN}</span> (${DAY_FOOD} for the day, ${fedN} for parts fed well, ${cutN} for parts cut off)`;
+  // After a win the rival's remains can be visited: the parts you cut off first.
+  remains = [];
+  if (res.winner !== 0) return;
+  const free = (id) => !taken()[id] && !id.includes('+');
+  const cut = cutSockets.map((s) => rival.at[s].id).filter(free);
+  remains = [...cut, ...G.shuffle(Object.values(rival.sel).filter((id) => free(id) && !cut.includes(id)), rng('remains', fights))];
+}
+
+// A run that ended: remember the daily result (first attempt of the day counts).
+const today = () => new Date().toISOString().slice(0, 10);
+function endRun() {
+  if (seedKind !== 'daily' || (store.daily && store.daily.date === today())) return;
+  store.daily = { date: today(), beaten: rank + (phase === 'champion' ? 1 : 0), cleared: phase === 'champion' };
+  saveStore();
+}
+const SEED_KIND = { random: '', daily: " · today's daily run", entered: ' · an entered seed' };
+function renderRunEnd() {
+  const el = $('runend'), done = mode === 'draft' && (phase === 'over' || phase === 'champion');
+  el.hidden = !done;
+  if (!done) { el.innerHTML = ''; return; }
+  const f = lastFight, kept = store.ghosts.filter((g) => g.run === store.run).length;
+  const body = G.SOCKET_IDS.filter((id) => me.at[id]).map((id) => `${me.at[id].name}${me.at[id].level > 1 ? ' Lv ' + me.at[id].level : ''}`).join(', ');
+  const cause = !f ? '' : phase === 'champion' ? `Beat ${f.rival} in ${f.time.toFixed(1)}s.`
+    : `Lost to ${f.rival} after ${f.time.toFixed(1)}s.${f.spilled ? ` ${f.spilled} of your ${f.hp} health went to your own spills.` : ''}${f.lost.length ? ` Parts cut off: ${f.lost.join(', ')}.` : ''}`;
+  el.innerHTML = `<h2>${phase === 'champion' ? 'Ladder cleared' : `Run over at rival ${rank + 1} of ${ladder.length}`}</h2>
+    <dl>
+      <dt>Seed</dt><dd><b class="seed">${G.seedText(seed)}</b>${SEED_KIND[seedKind]} <button data-seedact="copy">Copy</button></dd>
+      <dt>Reached</dt><dd>${G.STAGES[stage].name}, day ${day}, ${fights} fight${fights === 1 ? '' : 's'}</dd>
+      <dt>${phase === 'champion' ? 'Last fight' : 'Cause'}</dt><dd>${cause}</dd>
+      <dt>Your creature</dt><dd>${nameOf(me)}: ${body || 'no parts'}${me.genes.length ? ` · genes: ${me.genes.map((g) => g.name).join(', ')}` : ''}</dd>
+      <dt>Kept</dt><dd>${kept} build${kept === 1 ? '' : 's'} from this run ${kept === 1 ? 'is' : 'are'} saved and can turn up as ${kept === 1 ? 'a rival' : 'rivals'} in later runs. Nothing else carries over.</dd>
+    </dl>
+    <button data-seedact="again">Play this seed again</button> <button data-seedact="new">New run</button>`;
+}
+// The seed row's buttons, on the egg screen and at the end of a run.
+function seedAction(act) {
+  if (act === 'copy') {
+    const text = G.seedText(seed);
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    return notice(`Seed <b class="seed">${text}</b> copied. Anyone who enters it gets the same rivals, eggs and wild creatures.`);
+  }
+  if (act === 'enter') {
+    const n = G.parseSeed($('seedin') ? $('seedin').value : '');
+    if (n === null) { sfx('deny', undefined, 'ui'); return notice('That is not a seed. A seed is up to seven letters and digits, like <b class="seed">15XO4TB</b>.'); }
+    newRun({ seed: n, kind: 'entered' });
+  } else if (act === 'daily') newRun({ seed: G.dailySeed(), kind: 'daily' });
+  else if (act === 'again') newRun({ seed, kind: seedKind === 'random' ? 'entered' : seedKind });
+  else newRun();
+  notice('');
+  render();
+}
+// Every part must be in exactly one place. A broken run state is reported, never silently kept.
+function checkRun() {
+  const on = Object.values(sel), bad = [];
+  if (new Set(on).size !== on.length) bad.push('a part sits in two sockets');
+  for (const id of [...on, ...genes]) if (!owned[id]) bad.push(id + ' is used but not held');
+  for (const id of genes) if (on.includes(id)) bad.push(id + ' is on the body and in the genome');
+  for (const id in owned) if (spent[id]) bad.push(id + ' is held and used up');
+  for (const [socket, id] of Object.entries(sel)) if (!G.fits(G.PART_BY_ID[id], socket)) bad.push(id + ' cannot grow on the ' + socket);
+  if (food < 0) bad.push('food is below zero');
+  for (const id of wounds) if (!owned[id]) bad.push(id + ' is wounded but not held');
+  if (!(depth >= 0 && depth <= DEPTHS.length)) bad.push('the hunt depth is off the trail');
+  if (bad.length) console.error('Run state broken: ' + bad.join('; '));
+  return bad;
+}
+
+// Play one recorded fight in the arena, then call done. gone0: your sockets that start cut off.
+function playFight(fighters, res, gone0, done) {
+  const gone = [new Set(gone0), new Set()];
+  them = fighters[1].wild ? 'Prey' : 'Rival';
+  quiet = skipping;
+  sfx('start');
+  if (audio) audio.setIntensity(1);
+  let i = 0, t = skipping ? Infinity : 0, last = performance.now();
+  timer = setInterval(() => {
+    const now = performance.now();
+    t += ((now - last) / 1000) * speed * feel.scale(now / 1000); // hit-stop slows this clock only
+    last = now;
+    while (i < res.events.length && res.events[i].t <= t) show(res.events[i++], fighters, gone);
+    if (i >= res.events.length) { stopPlayback(); done(); }
+  }, 33);
+  // Skip: the rest is shown at once, without shake or sound (in a pack, the rest of the pack too).
+  $('skip').onclick = () => { if (timer) { t = Infinity; quiet = true; skipping = true; } };
+}
+// The end of any fight is the biggest event in it.
+function fallOver(loser, won) {
+  quiet = false;
+  feedback('large', loser);
+  sfx(won ? 'win' : 'lose');
+  if (audio) audio.duck(-12, 1);
+  const fallen = $('stage' + loser).querySelector('svg');
+  if (fallen && fallen.animate && !calm) fallen.animate([{ transform: 'none', opacity: 1 }, { transform: `rotate(${loser ? 9 : -9}deg) translateY(8px)`, opacity: 0.55 }], { duration: 450, easing: 'ease-in', fill: 'forwards' });
+}
+
+function startFight() {
+  grewLine = '';
+  const fighters = [me, ladder[rank]], from = mode === 'draft' ? woundLimb() : {};
+  const res = G.simulate(me, ladder[rank], G.hashSeed(seed, 'fight', fights), true, [{ limb: from }]);
+  render();
+  saveRun(true); // if the page closes now, this same fight is fought again
+  fights++;
+  phase = 'fighting';
+  renderControls();
+  skipping = false;
+  playFight(fighters, res, Object.keys(from), () => {
+    skipping = false;
+    if (mode === 'draft') {
+      // The layout that fought is now grown in until the next life stage.
+      base = { ...me.sel };
+      genesLocked = genes.length;
+      morphed = false;
+      note = '';
+      saveGhost(res.winner === 0); // saved as it fought, before it grows
+      afterFight(res);
+      $('savedcount').textContent = `Saved builds ${store.ghosts.length}`;
+    }
+    if (res.winner === 0) phase = rank === ladder.length - 1 ? 'champion' : 'won';
+    else phase = --lives > 0 ? 'lost' : 'over';
+    const loser = res.winner === 0 ? 1 : 0;
+    lastFight = { rival: nameOf(fighters[1]), time: res.time, spilled: res.spilled[0], hp: fighters[0].stats.hp, lost: [...new Set([...Object.keys(from), ...res.severed[0]])].map((s) => fighters[0].at[s].name) };
+    fallOver(loser, res.winner === 0);
+    if (res.winner === -1) logLine(1, 'Draw: counts as a loss');
+    // After the fight, show how often each eater actually got fed.
+    for (let k = 0; k < 2; k++) {
+      const eaters = res.fed[k].map((x) => `<span class="${x.times * 2 >= x.tried ? 'good' : 'bad'}">${x.part} fed ${x.times}/${x.tried}</span>`);
+      const spill = res.spilled[k] ? `<span class="bad">spills cost ${res.spilled[k]} health</span>` : '';
+      const lost = res.severed[k].length ? `<span class="bad">lost ${[...new Set(res.severed[k])].map((s) => fighters[k].at[s].name).join(', ')}</span>` : '';
+      const bits = [...eaters, spill, lost, !k && grewLine, !k && income].filter(Boolean);
+      $('fed' + k).innerHTML = bits.length ? `<b>Last fight:</b> ${bits.join(' · ')}` : '';
+    }
+    $('lives').innerHTML = livesHTML();
+    renderControls();
+    renderMap();
+    if (phase === 'champion') $('ladder').querySelectorAll('.pip').forEach((p) => (p.className = 'pip beaten'));
+    if (mode === 'draft' && (phase === 'over' || phase === 'champion')) endRun();
+    renderRunEnd();
+    saveRun();
+  });
+}
+
+// A hunt: every member of the pack in turn, with no rest between. The whole hunt is decided by
+// the seed before it is shown, so closing the page in the middle replays the same hunt.
+function startHunt() {
+  const d = depth, way = trail[d][prey], from = woundLimb();
+  render();
+  saveRun('hunt');
+  const h = G.hunt(me, way.pack, G.hashSeed(seed, 'hunt', day, d, prey), from, true);
+  food -= G.HUNT_COST[d];
+  phase = 'fighting';
+  renderControls();
+  skipping = false;
+  let k = 0, hp = me.stats.hp, limb = { ...me.limb, ...from };
+  const next = () => {
+    const c = way.pack[k], res = h.fights[k], goneNow = G.OUTER.filter((sk) => me.limb[sk] && limb[sk] <= 0);
+    // Set the arena for this one: it steps in fresh, you stay as the last one left you.
+    $('f1').innerHTML = fighterHTML(c, 1);
+    setBars(1, c, c.stats.hp);
+    $('rankline').textContent = `The hunt · ${way.pack.length > 1 ? `${k + 1} of ${way.pack.length}: ` : ''}${nameOf(c)}`;
+    $('stage0').querySelector('svg').outerHTML = drawCreature(me, false, new Set(goneNow));
+    setBars(0, me, hp, null, limb);
+    playFight([me, c], res, goneNow, () => {
+      hp = res.hp[0];
+      limb = res.limb[0];
+      if (++k < h.fights.length) {
+        logLine(1, `<b>${nameOf(c)} is down. The next one closes in.</b>`);
+        gap = setTimeout(next, skipping ? 0 : 800);
+        return;
+      }
+      endHunt(d, way, h);
+    });
+  };
+  next();
+}
+function endHunt(d, way, h) {
+  skipping = false;
+  const got = [], grew = [], none = [];
+  h.cut.forEach((ids, k) => ids.forEach((id) => {
+    const p = G.PART_BY_ID[id], what = spoilOf(id);
+    if (what === 'new') {
+      const to = freeSocket(p);
+      owned[id] = true;
+      if (to) sel[to] = id;
+      if (way.pack[k].wild === 'elder') growth[id] = Math.max(growth[id] || 0, ELDER_GROWTH);
+      got.push(`<b>${p.name}</b> (${to ? 'in your ' + SOCKET_NAME[to].toLowerCase() + ' socket' : 'in your reserve'}${way.pack[k].wild === 'elder' ? ', already grown' : ''})`);
+    } else if (what === 'grow') {
+      growth[id] = (growth[id] || 0) + 1;
+      nursed.add(id);
+      grew.push(p.name);
+    } else none.push(p.name);
+  }));
+  const hurt = [...new Set(h.wounded.map((sk) => me.sel[sk]).filter(Boolean))];
+  wounds = hurt;
+  if (h.won) depth = d + 1;
+  else huntOver = true;
+  const last = h.fights[h.fights.length - 1];
+  spoils = [
+    `<b>${h.won ? `You brought down ${packTitle(way.pack) === nameOf(way.pack[0]) ? 'the ' + nameOf(way.pack[0]) : 'the pack'}.` : `You were beaten by the ${nameOf(way.pack[h.fights.length - 1])} and limped home: no more hunting today.`}</b>`,
+    got.length ? `Cut off and kept: ${got.join(', ')}.` : !grew.length ? '<span class="bad">You cut nothing off, so you bring nothing home.</span>' : '',
+    grew.length ? `You ate what you already have, and yours grew: ${grew.join(', ')} (+1 growth).` : '',
+    none.length ? `Cut off, but no use to you: ${none.join(', ')}.` : '',
+    hurt.length ? `<span class="bad">Wounded: ${hurt.map((id) => G.PART_BY_ID[id].name).join(', ')}. ${hurt.length > 1 ? 'They start' : 'It starts'} today's fights cut off unless you mend.</span>` : '',
+  ].filter(Boolean).join(' ');
+  prey = null;
+  dayMode = 'menu';
+  phase = 'draft';
+  aim = 'auto';
+  const lostToLast = last.winner !== 0;
+  render();
+  quiet = false;
+  sfx(lostToLast ? 'lose' : 'win');
+  if (got.length) sfx('pick', undefined, 'ui');
+}
+
+// ---------- input ----------
+const canBuild = () => phase === 'ready' || phase === 'draft' || (mode === 'free' && phase === 'lost');
+$('fight').onclick = () => {
+  if (phase === 'draft' && dayMode === 'hunt') return canHunt(depth) ? startHunt() : undefined;
+  if (phase === 'draft' && dayMode === 'menu') phase = 'ready'; // the day ends when you fight
+  if (phase === 'ready' || (phase === 'lost' && mode === 'free')) return startFight();
+  if (phase === 'won') {
+    rank++;
+    aim = 'auto';
+    if (stageOf(rank) !== stage) { // metamorphosis: a bigger body, everything comes loose, and a new habitat
+      stage = stageOf(rank);
+      base = null;
+      morphed = true;
+      active = 'head';
+      note = '';
+      habOffer = G.habitatOffer(rng('habitat', stage), 2, habitat);
+      phase = 'habitat';
+      buildTrail(); // no trail until the next day begins
+      return render();
+    }
+  }
+  note = '';
+  if (phase === 'champion' || phase === 'over') newRun();
+  else if (mode === 'draft') startDay();
+  else phase = 'ready';
+  render();
+};
+$('speed').onclick = () => {
+  speed = speed === 1 ? 3 : 1;
+  $('speed').textContent = `Speed ${speed}x`;
+};
+$('test').onclick = () => {
+  const wr = G.winRate(me, 200, G.hashSeed(seed, 'test'));
+  $('testout').textContent = `Wins ${Math.round(wr * 100)}% of fights against random builds`;
+};
+$('map').onclick = (ev) => {
+  const btn = ev.target.closest('.sock');
+  if (!btn || btn.disabled || !canBuild()) return;
+  active = btn.dataset.socket;
+  note = '';
+  keepFocus(() => { renderMap(); renderLists(); });
+};
+$('stageinfo').onclick = (ev) => {
+  if (!ev.target.closest('[data-undo]') || !canBuild()) return;
+  sel = { ...base };
+  render();
+};
+$('genome').onclick = (ev) => {
+  if (!canBuild()) return;
+  const btn = ev.target.closest('[data-release]');
+  if (btn) { release(btn.dataset.release); return render(); }
+  active = 'gene';
+  note = '';
+  keepFocus(() => { renderMap(); renderLists(); });
+};
+$('genome').onkeydown = (ev) => {
+  if (ev.target === $('genome') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); $('genome').click(); }
+};
+$('apexrow').onclick = (ev) => {
+  const btn = ev.target.closest('[data-apex]');
+  if (!btn || !canBuild()) return;
+  apex = btn.dataset.apex || null;
+  render();
+};
+$('lists').onclick = (ev) => {
+  const btn = ev.target.closest('.part');
+  if (!btn || btn.disabled || !canBuild()) return;
+  placePart(btn.dataset.id);
+  render();
+};
+$('f1').onclick = (ev) => {
+  const btn = ev.target.closest('[data-aim]');
+  if (!btn || !canBuild()) return;
+  aim = btn.dataset.aim;
+  render();
+};
+$('draft').onclick = (ev) => {
+  const btn = ev.target.closest('[data-pick]'), egg = ev.target.closest('[data-egg]'), hab = ev.target.closest('[data-habitat]');
+  const seedBtn = ev.target.closest('[data-seedact]');
+  if (seedBtn) return seedAction(seedBtn.dataset.seedact);
+  if (btn) return pick(btn.dataset.pick);
+  const way = ev.target.closest('[data-prey]');
+  if (way && !way.disabled && canHunt(+way.dataset.depth)) { prey = +way.dataset.prey; dayMode = 'hunt'; aim = 'auto'; return render(); }
+  const act = ev.target.closest('[data-act]'), nu = ev.target.closest('[data-nurse]'), body = ev.target.closest('[data-body]'), giver = ev.target.closest('[data-giver]');
+  if (act && !act.disabled) {
+    const a = act.dataset.act;
+    if (a === 'mend') return mend();
+    if (a === 'remains') return visitRemains();
+    if (a === 'confirm') return doSplice(spliceA, spliceB);
+    spliceA = spliceB = null;
+    prey = null;
+    dayMode = a; // menu | splice | nurse
+    return render();
+  }
+  if (nu) return nurse(nu.dataset.nurse);
+  if (body) { spliceA = body.dataset.body; if (spliceB === spliceA) spliceB = null; return render(); }
+  if (giver && !giver.disabled) { spliceB = giver.dataset.giver; return render(); }
+  if (egg) pickEgg(+egg.dataset.egg);
+  if (hab) pickHabitat(hab.dataset.habitat);
+};
+$('clear').onclick = (ev) => {
+  const btn = ev.target;
+  if (!btn.dataset.armed) { btn.dataset.armed = 1; btn.textContent = 'Really clear?'; return; }
+  store.ghosts = [];
+  saveStore();
+  render();
+};
+$('mode').onclick = (ev) => {
+  const next = ev.target.dataset.mode;
+  if (!next || next === mode) return;
+  mode = next;
+  // Leaving for free build keeps the run's save; coming back picks it up again.
+  const back = next === 'draft' ? restoreRun() : 'none';
+  if (back === 'none') newRun();
+  render();
+  if (back === 'fight') startFight();
+  if (back === 'hunt') startHunt();
+};
+$('runend').onclick = (ev) => {
+  const btn = ev.target.closest('[data-seedact]');
+  if (btn) seedAction(btn.dataset.seedact);
+};
+$('draft').onkeydown = (ev) => {
+  if (ev.target.id === 'seedin' && ev.key === 'Enter') seedAction('enter');
+};
+$('notice').onclick = (ev) => { if (ev.target.closest('[data-dismiss]')) notice(''); };
+// One sound per press, by what was pressed. Capture phase: it runs before the page re-renders.
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b || b.disabled || b.id === 'fight') return;
+  const d = b.dataset;
+  sfx(d.pick || d.egg || d.habitat || d.prey ? 'pick' : d.nurse ? 'grow' : d.act === 'confirm' ? 'splice' : 'click', undefined, 'ui');
+}, true);
+
+// ---------- settings ----------
+function layout() {
+  const width = innerWidth / (settings.text / 100); // room left once the text is enlarged
+  document.body.classList.toggle('narrow', width <= 1100);
+  document.body.classList.toggle('narrower', width <= 900);
+}
+function applySettings() {
+  applyVolumes();
+  document.body.style.setProperty('--zoom', settings.text / 100);
+  layout();
+}
+function renderSettings() {
+  for (const el of $('settings').querySelectorAll('[data-set]')) {
+    const k = el.dataset.set, out = el.parentElement.querySelector('output');
+    if (el.type === 'checkbox') el.checked = !!settings[k];
+    else el.value = settings[k];
+    if (out) out.textContent = settings[k] + '%';
+  }
+  $('abandon').textContent = 'Abandon this run';
+  $('abandon').hidden = mode !== 'draft';
+  delete $('abandon').dataset.armed;
+}
+$('opensettings').onclick = () => { renderSettings(); $('settings').showModal(); };
+$('closesettings').onclick = () => $('settings').close();
+$('settings').addEventListener('input', (ev) => {
+  const el = ev.target.closest('[data-set]');
+  if (!el) return;
+  const k = el.dataset.set;
+  settings[k] = el.type === 'checkbox' ? el.checked : +el.value;
+  applySettings();
+  saveSettings();
+  const out = el.parentElement.querySelector('output');
+  if (out) out.textContent = settings[k] + '%';
+});
+// Let the player hear the level they just set.
+$('settings').addEventListener('change', (ev) => {
+  const k = ev.target.dataset && ev.target.dataset.set;
+  if (k === 'master' || k === 'sfx') sfx('hit');
+  if (k === 'ui') sfx('pick', undefined, 'ui');
+});
+$('abandon').onclick = (ev) => {
+  const btn = ev.target;
+  if (!btn.dataset.armed) { btn.dataset.armed = 1; btn.textContent = 'Really abandon? It cannot be undone'; return; }
+  G.clearSlot(disk, RUN_KEY);
+  newRun();
+  $('settings').close();
+  render();
+};
+addEventListener('resize', layout);
+$('rules').open = !settings.seenRules;
+$('rules').addEventListener('toggle', () => { if (!settings.seenRules) { settings.seenRules = true; saveSettings(); } });
+applySettings();
+
+$('kingdoms').innerHTML = '<h3>Kingdoms: every part has its kingdom\'s trait</h3>' +
+  G.KINGDOMS.map((k) => `<span><b class="k-${k.id}">${k.id} · ${k.trait}</b> ${k.text}</span>`).join('');
+// Art check: index.html?sheet shows every part at game size, so the set can be judged as a family.
+function artSheet() {
+  const cell = (label, sel) => `<figure style="margin:0;width:250px"><div class="stage">${drawCreature(G.build(sel, { stage: 3 }), false)}</div><figcaption style="font-size:13px;color:var(--dim);padding:2px 4px 8px">${label}</figcaption></figure>`;
+  const bodies = G.PARTS.filter((p) => p.home === 'core'), others = G.PARTS.filter((p) => p.home !== 'core');
+  const r = G.mulberry32(11), mixes = Array.from({ length: 12 }, () => G.randomSel(r, 6));
+  const row = (title, cells) => `<h2 style="font-size:16px;margin:18px 0 8px">${title}</h2><div style="display:flex;flex-wrap:wrap;gap:6px 10px">${cells.join('')}</div>`;
+  $('hud').innerHTML = '<a href="./" style="color:var(--accent)">Back to the game</a>';
+  document.querySelector('main').innerHTML = `<section class="card" style="padding:14px">
+    <p style="margin:0;color:var(--dim)">Art sheet. Every picture is drawn by the game's own code at fight size. Rules: art/ART-DIRECTION.md.</p>
+    ${row('Each part alone on each body', bodies.flatMap((b) => others.map((p) => cell(`${p.name} on ${b.name}`, { core: b.id, [p.home]: p.id }))))}
+    ${row('Limbs on the other pair of legs', others.filter((p) => G.LIMBS.includes(p.home)).map((p, i) => { const to = G.LIMBS.find((x) => x !== p.home); return cell(`${p.name} on the ${to} legs`, { core: bodies[i % bodies.length].id, [to]: p.id }); }))}
+    ${row('Mixed creatures', mixes.map((sel, i) => cell('mix ' + (i + 1), sel)))}
+  </section>`;
+}
+if (new URLSearchParams(location.search).has('sheet')) artSheet(); // the game is not started on that page
+else {
+  const resumed = restoreRun();
+  if (resumed === 'none') newRun();
+  render();
+  if (resumed === 'fight') startFight();
+  if (resumed === 'hunt') startHunt();
+}
+</script>
+</body>
+</html>

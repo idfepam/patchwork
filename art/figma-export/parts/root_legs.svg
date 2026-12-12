@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Root Legs (Plant, hind socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 94,98; pinned today at 94,100. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="root_legs"><g transform="translate(94 100)"><path d="M0 0V38M0 28L-14 58M0 32L12 58M0 38L-2 60M0 20L-9 40" stroke="#7a5a3a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-3 12q-11 -3 -14 -12q11 0 14 12zM3 8q10 -5 16 -1q-8 7 -16 1z" fill="#5fa046"/></g></g>
+</svg>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tiger Claws (Beast, front socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 160,98; pinned today at 160,100. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="tiger_claws"><g transform="translate(160 100)"><rect x="-8" y="0" width="16" height="56" rx="7" fill="#e08a2c"/><path d="M-8 16h11M-8 28h11M-8 40h11" stroke="#2b2118" stroke-width="3"/><path d="M-9 56l-2 6 6-4 2 6 4-6 3 6 4-8z" fill="#f4efe6" stroke="#2b2118"/></g></g>
+</svg>

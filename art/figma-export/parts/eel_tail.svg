@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Eel Tail (Sea, tail socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 84,93; pinned today at 78,92. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="eel_tail"><g transform="translate(78 92)"><g transform="translate(-78 -92)"><path d="M78 92Q58 66 42 92T10 92" stroke="#3d4f73" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M24 50h9l-5 10h8l-14 18 4-13h-7z" fill="#ffd93b" stroke="#b9770e"/></g></g></g>
+</svg>

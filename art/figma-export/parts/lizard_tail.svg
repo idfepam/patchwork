@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lizard Tail (Cold-blood, tail socket). Copied from index.html as the game draws it on 2026-12-11. 260x180 creature frame, 1 unit = 1 px at fight size; joint 84,93; pinned today at 78,92. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" width="260" height="180">
+<g id="lizard_tail"><g transform="translate(78 92)"><g transform="translate(-78 -92)"><path d="M78 94Q40 96 30 120Q24 142 6 136" stroke="#7fbf5a" stroke-width="7" fill="none" stroke-linecap="round"/></g></g></g>
+</svg>
