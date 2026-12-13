@@ -27,6 +27,9 @@ static var QUIRK_BY_ID: Dictionary = {}
 static var HABITAT_BY_ID: Dictionary = {}
 static var EVENT_BY_ID: Dictionary = {}
 static var TOUCH: Dictionary = {}
+static var ARCHETYPES: Array = []
+static var ARCH_IDS: Array = []
+static var ARCH_BY_ID: Dictionary = {}
 static var _hybrids: Dictionary = {}
 
 
@@ -50,6 +53,10 @@ static func _static_init() -> void:
 		HABITAT_BY_ID[h.id] = h
 	for e: Dictionary in EVENTS:
 		EVENT_BY_ID[e.id] = e
+	ARCHETYPES = D.archetypes
+	for a: Dictionary in ARCHETYPES:
+		ARCH_IDS.append(a.id)
+		ARCH_BY_ID[a.id] = a
 	# The core touches every socket; each outer socket also touches its two ring neighbours.
 	TOUCH["core"] = OUTER.duplicate()
 	for i in OUTER.size():
@@ -125,7 +132,7 @@ static func splice(a: Dictionary, b: Dictionary) -> Dictionary:
 	return {
 		"id": a.id + "+" + b.id, "hybrid": [a.id, b.id], "look": a.id, "home": a.home,
 		"name": "%s-%s" % [short_name(b), a.name], "kind": a.kind, "kinds": kinds,
-		"stats": a.stats, "rules": b.rules,
+		"stats": a.stats, "rules": b.rules, "pas": b.get("pas", {}), "arch": b.get("arch", []),
 	}
 
 
@@ -178,7 +185,7 @@ static func grown(p: Dictionary, level: Variant) -> Dictionary:
 		for k: String in ["make", "inject", "drain"]:
 			if r.has(k):
 				q[k] = [r[k][0], jsround(r[k][1] * m)]
-		for k: String in ["dmg", "pierce", "heal", "haste", "reflect"]:
+		for k: String in ["dmg", "pierce", "heal", "haste", "reflect", "bleed", "lash"]:
 			if truthy(r.get(k)):
 				q[k] = jsround(r[k] * m)
 		if truthy(r.get("guard")):
@@ -215,7 +222,7 @@ static func gene_form(p: Dictionary) -> Dictionary:
 		if not is_kind(p, "Plant"):
 			q["every"] = 2.0
 		rules.append(q)
-	return {"id": p.id, "gene": true, "kind": p.kind, "kinds": p.kinds, "name": p.name + " gene", "home": "core", "stats": stats, "rules": rules, "level": p.get("level", 1)}
+	return {"id": p.id, "gene": true, "kind": p.kind, "kinds": p.kinds, "name": p.name + " gene", "home": "core", "stats": stats, "rules": rules, "level": p.get("level", 1), "pas": p.get("pas", {}), "arch": p.get("arch", [])}
 
 
 static func stats_of(parts: Array) -> Dictionary:
@@ -233,7 +240,7 @@ static func stats_of(parts: Array) -> Dictionary:
 ## Build-time picture of each resource: who makes it, who eats it, and which of them touch.
 ## status: none | spill | starved | apart | surplus | short | balanced
 static func metabolism(c: Dictionary) -> Dictionary:
-	var per := {"sec": 1.0, "attack": c.stats.spd, "hit": c.stats.spd, "hurt": 1.0}
+	var per := {"sec": 1.0, "attack": c.stats.spd, "hit": c.stats.spd, "hurt": 1.0, "sever": 0.0, "regrow": 0.0}
 	var flow := {}
 	for res: String in RES_IDS:
 		var makers: Array = []
@@ -376,7 +383,7 @@ static func build(sel: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		if id == "core":
 			for g in genes.size():
 				add_rules.call(genes[g], "core", first_gene + g)
-	var by := {"sec": [], "attack": [], "hit": [], "hurt": []}
+	var by := {"sec": [], "attack": [], "hit": [], "hurt": [], "sever": [], "regrow": []}
 	for r: Dictionary in rules:
 		by[r.on].append(r)
 	var clean := {}
@@ -384,10 +391,18 @@ static func build(sel: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		if at.has(id):
 			clean[id] = at[id].id
 	var gene_list: Array = genes.map(func(g: Dictionary) -> String: return g.id)
+	var strain := strains(at, genes, touch)
+	var armor_bonus: float = jsround(D.strain_power.bulwark * [0.0, 2.0, 3.0][strain.bulwark.tier])
+	stats["armor"] += armor_bonus
+	# Focus pays: a strain of 3 gives 1 share of extra health, a full strain of 5 gives 3.
+	var shares := 0.0
+	for a: String in ARCH_IDS:
+		shares += [0.0, 1.0, 3.0][strain[a].tier]
+	stats["hp"] = jsround(stats.hp * (1.0 + D.strain_power.health * shares))
 	var c := {
 		"sel": clean, "at": at, "parts": parts, "genes": genes, "stats": stats, "rules": rules, "by": by,
 		"aim": aim, "stage": stage, "apex": apex_at, "kin": kin, "touch": touch, "quirk": quirk,
-		"habitat": habitat, "weather": weather, "cap_bonus": cap_bonus,
+		"habitat": habitat, "weather": weather, "cap_bonus": cap_bonus, "strain": strain, "armor_bonus": armor_bonus,
 		"opts": {"aim": aim, "stage": stage, "apex": apex_at, "genes": gene_list, "levels": levels, "quirk": quirk, "habitat": habitat, "weather": weather},
 	}
 	c["spill"] = D.spill_dmg * hab.get("spill", 1.0)  # damage per point that does not fit
@@ -395,6 +410,8 @@ static func build(sel: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	for id: String in SOCKET_IDS:
 		cap[id] = stats.cap * (D.bladder if kin[id].has("Sea") else 1.0)
 	c["cap"] = cap
+	# Storm strain: room for more Charge in every socket.
+	c["charge_room"] = jsround(D.strain_power.storm * [0.0, 2.0, 4.0][strain.storm.tier])
 	c["flow"] = metabolism(c)
 	var chains := 0
 	for res: String in RES_IDS:
@@ -406,7 +423,12 @@ static func build(sel: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var limb := {}
 	for id: String in OUTER:
 		if at.has(id):
-			limb[id] = D.limb_hp + limb_bonus + at[id].stats.get("hp", 0.0)
+			# Elephant Legs and the like: more part health for every other outer part.
+			var aura := 0.0
+			for s: String in OUTER:
+				if s != id and at.has(s):
+					aura += float(at[s].get("pas", {}).get("limbAura", 0.0))
+			limb[id] = D.limb_hp + limb_bonus + at[id].stats.get("hp", 0.0) + aura
 	c["limb"] = limb
 	# How many feeds each outer socket takes part in, as maker or eater.
 	var worth := {}
@@ -419,6 +441,45 @@ static func build(sel: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		worth[id] = n
 	c["worth"] = worth
 	return c
+
+
+## The archetypes a part belongs to (without the maker / payoff mark).
+static func arch_of(p: Dictionary) -> Array:
+	return p.get("arch", []).map(func(a: String) -> String: return a.trim_suffix("+").trim_suffix("*"))
+
+
+## Parts of one archetype that touch each other form a strain; genes join the strain through the
+## core. Returns { archetype: { size, tier } }.
+static func strains(at: Dictionary, genes: Array, touch: Dictionary) -> Dictionary:
+	var out := {}
+	for a: String in ARCH_IDS:
+		var has := func(id: String) -> bool: return at.has(id) and arch_of(at[id]).has(a)
+		var seen := {}
+		var best := 0
+		for start: String in SOCKET_IDS:
+			if not has.call(start) or seen.has(start):
+				continue
+			var group: Array = [start]
+			seen[start] = true
+			var k := 0
+			while k < group.size():
+				for n: String in touch[group[k]]:
+					if has.call(n) and not seen.has(n):
+						seen[n] = true
+						group.append(n)
+				k += 1
+			var size := group.size()
+			if group.has("core"):
+				for g: Dictionary in genes:
+					if arch_of(g).has(a):
+						size += 1
+			best = maxi(best, size)
+		var tier := 0
+		for n: float in D.strain_at:
+			if best >= n:
+				tier += 1
+		out[a] = {"size": best, "tier": tier}
+	return out
 
 
 ## The same creature with some options changed, for example in another habitat.
@@ -467,8 +528,8 @@ static func num(v: float) -> String:
 
 
 static func rule_text(r: Dictionary) -> String:
-	const WHEN := {"sec": "every second", "attack": "per attack", "hit": "when it hits", "hurt": "when attacked"}
-	const WHEN_SLOW := {"sec": "every 2 seconds", "attack": "every 2nd attack", "hit": "every 2nd hit", "hurt": "every 2nd time attacked"}
+	const WHEN := {"sec": "every second", "attack": "per attack", "hit": "when it hits", "hurt": "when attacked", "sever": "when you cut off an enemy part", "regrow": "when a part of yours grows back"}
+	const WHEN_SLOW := {"sec": "every 2 seconds", "attack": "every 2nd attack", "hit": "every 2nd hit", "hurt": "every 2nd time attacked", "sever": "every 2nd enemy part you cut off", "regrow": "every 2nd part that grows back"}
 	var fx: PackedStringArray = []
 	if r.has("make"): fx.append("makes %s %s" % [num(r.make[1]), RES[r.make[0]]])
 	if r.has("drain"): fx.append("drains %s %s from the enemy" % [num(r.drain[1]), RES[r.drain[0]]])
@@ -480,11 +541,39 @@ static func rule_text(r: Dictionary) -> String:
 	if truthy(r.get("haste")): fx.append("+%s%% attack speed" % num(r.haste))
 	if truthy(r.get("guard")): fx.append("the hit does %s%% less damage" % num(r.guard))
 	if truthy(r.get("reflect")): fx.append("attacker takes %s damage" % num(r.reflect))
+	if truthy(r.get("bleed")): fx.append("%s Bleed on the enemy" % num(r.bleed))
+	if truthy(r.get("lash")): fx.append("the enemy takes %s damage" % num(r.lash))
+	if truthy(r.get("perBleed")): fx.append("+%s more for each Bleed on the enemy (up to +%s)" % [num(r.perBleed), num(r.get("perBleedMax", 99.0))])
+	if truthy(r.get("perToxin")): fx.append("+%s more for each Toxin in the enemy's core" % num(r.perToxin))
 	var text := ", ".join(fx)
 	var when: String = (WHEN_SLOW if r.has("every") else WHEN)[r.on]
 	if r.has("eat"):
 		return "Eats %s %s %s: %s" % [num(r.eat[1]), RES[r.eat[0]], when, text]
 	return text[0].to_upper() + text.substr(1) + " " + when
+
+
+## What a part's passive signature does, in words (one line each).
+static func pas_lines(p: Dictionary) -> Array:
+	var out: Array = []
+	for k: String in p.get("pas", {}):
+		var v: Variant = p.pas[k]
+		match k:
+			"lure": out.append("Its lure draws the enemy's hits: with no aim of their own, they land on it")
+			"limbAura": out.append("Your other outer parts have %s more part health" % num(v))
+			"dodgeCrit": out.append("Each time you dodge, your next hit is a critical hit")
+			"silk": out.append("Enemy parts you cut off are wrapped in silk and never grow back")
+			"thorns": out.append("Every attacker takes damage equal to half your armor")
+			"rot": out.append("Rot: while the enemy's core holds Toxin, its healing is cut by a third")
+			"shock": out.append("Shock: the enemy loses %s health a second for each Charge in its core" % num(v))
+			"hurtToxin": out.append("Every second time you are hit, %s Toxin goes into the attacker's core" % num(v))
+			"rage": out.append("Below half health it makes twice as much")
+			"discharge": out.append("When it is cut off, each Charge in its socket hits the enemy for %s" % num(v))
+			"hasteBleed": out.append("While you are sped up, your hits put %s Bleed on the enemy" % num(v))
+			"venomStun": out.append("While the enemy's core is full of Toxin, your hits stun for %ss" % num(v))
+			"slow": out.append("Its roar: the enemy attacks %s%% slower" % num(v))
+			"spillToEnemy": out.append("What overflows its socket sprays into the enemy's core instead of hurting you")
+			"regrows": out.append("Grows back 4 seconds after it is cut off")
+	return out
 
 
 ## A short made-up name from the head and the body.

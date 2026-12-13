@@ -1,5 +1,7 @@
 # Full prompt for ChatGPT: PC screens
 
+> Superseded on 2026-12-12 by `UI-PROMPT.md`, which works from screenshots of the Godot build.
+
 Written 2026-12-12, after the first round came out looking like a phone game. Paste the whole
 block below into a new ChatGPT chat, attach the style frame image (the three creatures), then ask
 for one screen at a time: "Screen 6", "Screen 8", and so on.

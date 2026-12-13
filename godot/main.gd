@@ -2,9 +2,14 @@ extends Control
 ## The game's root: holds the run and shows one screen at a time.
 ## For checking the screens without a person, run with user arguments after "--":
 ##   --tour[=seed]   plays a seeded run through every screen and saves a picture of each to shots/
-##   --shot=<name>   saves one picture of the first screen (with --screen=<name>)
+##   --refs[=seed] --night=N   plays to day N like a careful player, then saves every screen of
+##                   that day to shots/ref/ (the layouts the interface art is drawn over)
+##   --clicks        drives the screens with the mouse and keyboard and prints what worked
+##   --shot=<name>   saves one picture of the first screen (with --screen=<name>, and --egg=N to
+##                   start the run with that egg)
 
 const SCREENS := {
+	"menu": "res://ui/screens/menu.gd",
 	"egg": "res://ui/screens/egg.gd",
 	"day": "res://ui/screens/day.gd",
 	"battle": "res://ui/screens/battle.gd",
@@ -12,6 +17,7 @@ const SCREENS := {
 	"habitat": "res://ui/screens/habitat.gd",
 	"end": "res://ui/screens/end.gd",
 	"sheet": "res://ui/screens/sheet.gd",
+	"studio": "res://ui/screens/studio.gd",
 }
 
 var run: Run
@@ -26,8 +32,17 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	run = Run.new()
+	# Tips would cover the screens and catch clicks while the game drives itself.
+	Guide.enabled = not (args.has("tour") or args.has("refs") or args.has("clicks") or args.has("shot"))
+	if args.has("tips"):  # pictures of the tips: show them all, remember nothing
+		Guide.enabled = true
+		Guide.persist = false
 	if args.has("tour"):
 		await Tour.new(self).play(int(args.tour) if args.tour != "1" else 2024)
+		get_tree().quit()
+		return
+	if args.has("refs"):
+		await Tour.new(self).refs(int(args.refs) if args.refs != "1" else 1004, int(args.get("night", "7")))
 		get_tree().quit()
 		return
 	if args.has("clicks"):
@@ -35,7 +50,12 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	run.new_run(Rng.parse_seed(args.seed) if args.has("seed") else -1, "entered" if args.has("seed") else "random")
-	go(args.get("screen", "egg"))
+	if args.has("egg"):
+		run.pick_egg(int(args.egg))  # for pictures: start the run with this egg
+	if not args.has("shot"):
+		Settings.apply()
+	fight_speed = Settings.fight_speed
+	go(args.get("screen", "menu"))
 	if args.has("shot"):
 		await get_tree().create_timer(0.6).timeout
 		await shot(args.shot)
@@ -57,8 +77,9 @@ func go(screen_name: String, with: Dictionary = {}) -> void:
 func shot(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % shot_name))
+	var path := ProjectSettings.globalize_path("res://shots/%s.png" % shot_name)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	img.save_png(path)
 
 
 ## Plays one day and night by itself and takes a picture of every screen on the way.
@@ -220,6 +241,10 @@ class Tour extends RefCounted:
 		await main.get_tree().create_timer(0.3).timeout
 		var day: Control = main.screen
 		var first: String = run.land.den[0]
+		for id: String in run.land.den:
+			if run.place_of(id).has("pack"):
+				first = id
+				break
 		var at: Vector2 = day.map.global_position + day.map.pos_of(first)
 		await _mouse(at)
 		_check("hovering a place shows its tooltip", day.tip != null and day.map.hover == first)
@@ -268,3 +293,122 @@ class Tour extends RefCounted:
 		await main.get_tree().create_timer(0.3).timeout
 		_check("after the night comes day 2", main.screen.name == "day" and run.rank == 1 and run.day == 2)
 		_check("the run's books balance", run.check().is_empty())
+
+	# ---- reference pictures of every screen, from the middle of a run ----
+
+	## One step of a plain, sensible player. Returns false when the day is ready for its night.
+	func _bot_step() -> bool:
+		if not run.offer.is_empty():
+			run.pick(run.offer[0].id)
+			return true
+		var goals: Array = run.links_of(run.at).filter(func(id: String) -> bool: return id != "den" and run.can_go(id) and not run.visited.has(id))
+		if not goals.is_empty():
+			var p: Dictionary = run.place_of(goals[0])
+			if p.has("pack"):
+				run.end_hunt(p.id, run.start_hunt(p.id))
+				run.phase = "day"
+			else:
+				run.walk_to(p.id)
+			return true
+		if not run.wounds.is_empty() and run.food >= Run.COST.mend:
+			run.mend()
+		if not run.remains_left().is_empty() and run.food >= Run.COST.remains:
+			run.visit_remains()
+			return true
+		return false
+
+	func ref(what: String, wait: float = 0.5) -> void:
+		await main.get_tree().create_timer(wait).timeout
+		n += 1
+		await main.shot("ref/%02d-%s" % [n, what])
+		print("ref ", n, " ", what)
+
+	func refs(seed_value: int, night: int) -> void:
+		run.new_run(seed_value, "entered")
+		main.go("egg")
+		await ref("egg")
+		run.pick_egg(0)
+		var habitat_shown := false
+		var guard := 0
+		while guard < 400 and not (run.phase == "day" and run.rank == night - 1):
+			guard += 1
+			if run.phase == "over" or run.phase == "champion":
+				print("the run ended on night ", run.rank + 1, ": try another seed")
+				return
+			if run.phase == "habitat":
+				if not habitat_shown and run.stage >= 2:
+					habitat_shown = true
+					main.go("habitat")
+					await ref("metamorphosis")
+				run.pick_habitat(run.hab_offer[0])
+			elif run.phase == "won" or run.phase == "lost":
+				run.next_day()
+			elif not _bot_step():
+				run.end_night(run.start_night())
+		# The day itself: the map, a place, a hunt and what it brings.
+		main.go("day")
+		await ref("day")
+		var goal := ""
+		for want: String in ["elder", "pack", "prey"]:
+			for id: String in run.land.den:
+				if goal == "" and run.place_of(id).kind == want:
+					goal = id
+		if goal != "":
+			main.screen.map.hover = goal
+			main.screen._on_hover(goal)
+			await ref("day-tooltip", 0.2)
+			main.screen._on_place(goal)
+			await ref("place")
+			main.screen._go(goal)
+			await ref("hunt", 2.6)
+			main.screen._skip()
+			await ref("hunt-result", 0.4)
+			main.screen._leave()
+		var offered := false
+		guard = 0
+		while guard < 12:
+			guard += 1
+			if not run.offer.is_empty() and not offered:
+				offered = true
+				main.go("day")
+				await ref("pick-a-part")
+			if not _bot_step():
+				break
+		main.go("day")
+		await ref("day-late")
+		main.go("builder")
+		main.screen.click_socket("head")
+		await ref("builder")
+		main.go("day")
+		if not run.nurseable().is_empty():
+			main.screen._nurse_window()
+			await ref("nurse")
+			main.screen._close()
+		var ids := run.spliceable()
+		for a: String in ids:
+			for b: String in ids:
+				if main.screen.splice_a == "" and Rules.can_splice(Rules.part(a), Rules.part(b)):
+					main.screen.splice_a = a
+					main.screen.splice_b = b
+		if main.screen.splice_a != "":
+			main.screen._splice_window()
+			await ref("splice")
+			main.screen._close()
+		main.screen._night_window()
+		await ref("night")
+		main.screen._fight()
+		await ref("fight", 3.4)
+		main.screen._skip()
+		await ref("fight-result", 0.4)
+		main.screen._leave()
+		if main.screen.name == "day":
+			main.screen._pause_window()
+			await ref("pause")
+			main.screen._close()
+			main.screen.win = Settings.window(main.screen, main, main.screen._close)
+			await ref("settings")
+			main.go("menu")
+			await ref("main-menu")
+		run.phase = "champion"
+		main.go("end")
+		await ref("run-end")

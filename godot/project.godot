@@ -30,3 +30,9 @@ theme/default_font_multichannel_signed_distance_field=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.078, 0.086, 0.11, 1)
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}

@@ -1,5 +1,7 @@
 # Patchwork Beasts: every screen, described for image generation
 
+> Superseded on 2026-12-12 by `UI-PROMPT.md`, which works from screenshots of the Godot build.
+
 Written 2026-12-12. A description of each screen the game needs, with a prompt ready to paste
 into ChatGPT's image generator. It describes the game as designed so far: the prototype's rules,
 the habitat map, daily events, and the 84-part draft in `PARTS-84.md`. "Patchwork Beasts" is a

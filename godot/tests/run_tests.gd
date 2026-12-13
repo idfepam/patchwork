@@ -68,6 +68,7 @@ func shape(c: Dictionary) -> Dictionary:
 		"sel": c.sel, "opts": {"stage": c.stage, "apex": c.apex, "genes": c.opts.genes, "levels": c.opts.levels, "quirk": c.quirk},
 		"aim": c.aim, "habitat": c.habitat, "weather": c.weather, "wild": c.get("wild"), "stats": c.stats, "cap": c.cap,
 		"limb": c.limb, "worth": c.worth, "flow": flow, "spill": c.spill, "rules": c.rules.size(),
+		"strain": c.strain, "chargeRoom": c.charge_room,
 	}
 
 

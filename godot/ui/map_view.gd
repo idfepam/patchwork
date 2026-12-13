@@ -6,7 +6,7 @@ extends Control
 signal place_chosen(id: String)
 signal place_hovered(id: String)
 
-const R := 40.0
+const R := 42.0
 const KIND_COL := {
 	"prey": Color("7fa23c"), "pack": Color("c8743a"), "elder": Color("b06fd6"), "carcass": Color("c9b78f"),
 	"rest": Color("3aa6b9"), "rival": Color("e0575b"), "den": Color("f5b942"),
@@ -14,6 +14,8 @@ const KIND_COL := {
 
 var run: Run
 var hover := ""
+var _ground: W.Backdrop
+var _edge := UI.box(Color(0, 0, 0, 0), UI.INK, 0, 0, 4)
 var _t := 0.0
 
 
@@ -70,23 +72,26 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	if run == null or run.land == null:
 		return
-	var cols: Array = UI.HABITAT_COL.get(run.habitat if run.habitat != null else "nest", UI.HABITAT_COL.nest)
-	var ground: Color = cols[1].darkened(0.35)
-	draw_style_box(UI.box(ground, UI.BORDER, 10, 0), Rect2(Vector2.ZERO, size))
-	# The land: soft patches, the same every time for the same day.
-	var rnd := Rng.stream([run.seed_value, "paint", run.day])
-	for i in 46:
-		var c: Color = (cols[1] if i % 3 else cols[0]).lerp(ground, 0.55 + rnd.f() * 0.3)
-		var at := Vector2(rnd.f() * size.x, rnd.f() * size.y)
-		var rx := 60.0 + rnd.f() * 170.0
-		draw_set_transform(at, rnd.f() * 3.0, Vector2(1.0, 0.45 + rnd.f() * 0.3))
-		draw_circle(Vector2.ZERO, rx, c)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _ground == null:
+		_ground = W.Backdrop.new("ground", run.habitat)
+		_ground.whole = true
+		_ground.patch_seed = run.seed_value + run.day
+		_ground.show_behind_parent = true
+		add_child(UI.fill(_ground))
 	# Distance bands.
-	var font := get_theme_default_font()
-	for col in 3:
-		var x := size.x * (0.30 + col * 0.285)
-		draw_string(font, Vector2(x - 100, 34), Run.DIST[col].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 200, 14, Color(1, 1, 1, 0.45))
+	var font: Font = UI._font(600)
+	var layers: int = int(run.land.get("layers", 3))
+	for col in layers:
+		var xs: Array = run.land.places.filter(func(p: Dictionary) -> bool: return int(p.col) == col).map(func(p: Dictionary) -> float: return p.x)
+		if xs.is_empty():
+			continue
+		var mean := 0.0
+		for v: float in xs:
+			mean += v
+		var x := size.x * (mean / xs.size() + 0.02)
+		var name: String = (Run.DIST4 if layers == 4 else Run.DIST)[col]
+		draw_string_outline(font, Vector2(x - 120, 38), name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 240, 16, 6, Color(0, 0, 0, 0.5))
+		draw_string(font, Vector2(x - 120, 38), name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 240, 16, Color(1, 1, 1, 0.7))
 	# Paths.
 	var drawn := {}
 	var all: Array = ["den"] + run.land.places.map(func(p: Dictionary) -> String: return p.id)
@@ -104,12 +109,15 @@ func _draw() -> void:
 			var pa := pos_of(a)
 			var pb := pos_of(b)
 			if walked:
-				draw_line(pa, pb, UI.GOLD, 5.0, true)
+				draw_line(pa, pb, UI.INK, 10.0, true)
+				draw_line(pa, pb, UI.GOLD.darkened(0.15), 6.0, true)
 			elif open:
-				draw_dashed_line(pa, pb, Color(1, 0.93, 0.7, 0.75 + 0.2 * sin(_t * 4.0)), 4.0, 12.0, true, true)
+				draw_dashed_line(pa, pb, UI.INK, 9.0, 16.0, true, true)
+				draw_dashed_line(pa, pb, Color(1.0, 0.88, 0.3).lerp(Color(1, 0.97, 0.8), 0.5 + 0.5 * sin(_t * 4.0)), 5.0, 16.0, true, true)
 			else:
-				draw_dashed_line(pa, pb, Color(1, 1, 1, 0.22), 3.0, 9.0, true, true)
+				draw_dashed_line(pa, pb, Color(0.72, 0.74, 0.8, 0.5), 3.5, 11.0, true, true)
 	# The den and the places.
+	draw_style_box(_edge, Rect2(Vector2.ZERO, size))
 	_medallion("den", "den", "Your den", true, false)
 	for p: Dictionary in run.land.places:
 		var seen := run.in_sight(p.id)
@@ -124,28 +132,37 @@ func _medallion(id: String, icon: String, title: String, seen: bool, done: bool)
 	var here := run.at == id
 	var can := run.can_go(id)
 	var kind: String = "den" if id == "den" else run.place_of(id).kind
-	var col: Color = KIND_COL.get(kind, UI.MUTED) if seen else Color("4a5060")
+	var col: Color = KIND_COL.get(kind, UI.MUTED) if seen else Color("59627a")
 	if id != "den" and run.place_of(id).get("surprise") == "golden" and seen:
 		col = UI.GOLD
 	var r := R + (4.0 if hover == id else 0.0)
 	if can:
-		draw_circle(at, r + 9.0 + 3.0 * sin(_t * 4.0), Color(UI.GOLD, 0.28))
-	draw_circle(at + Vector2(0, 4), r + 2.0, Color(0, 0, 0, 0.35))
-	draw_circle(at, r + 3.0, UI.GOLD if here else (col.lightened(0.25) if can else Color("0e1015")))
-	draw_circle(at, r, UI.PANEL if not done else UI.PANEL.darkened(0.2))
-	draw_circle(at, r - 5.0, Color(col, 0.22 if not done else 0.08))
-	var tex := Icons.texture(icon, 48)
-	var isz := Vector2(44, 44)
-	draw_texture_rect(tex, Rect2(at - isz / 2.0, isz), false, Color(col, 0.35) if done else col.lightened(0.25))
+		draw_circle(at, r + 12.0 + 3.0 * sin(_t * 4.0), Color(UI.GOLD, 0.3))
+	# Ink, a ring, ink again, then the face.
+	var ring: Color = UI.GOLD if (here or can) else (col.darkened(0.2) if seen and not done else Color("3a4257"))
+	var face: Color = col.darkened(0.68) if seen else Color("1c2030")
+	if done:
+		face = Color("232838")
+	draw_circle(at + Vector2(0, 5), r + 6.0, Color(0, 0, 0, 0.45))
+	draw_circle(at, r + 6.0, UI.INK)
+	draw_circle(at, r + 3.0, ring)
+	draw_circle(at, r - 2.0, UI.INK)
+	draw_circle(at, r - 4.5, face)
+	draw_arc(at, r - 9.0, PI * 1.05, PI * 1.6, 16, Color(1, 1, 1, 0.1), 3.0, true)
+	var isz := Vector2(46, 46)
 	if done and id != "den":
-		draw_texture_rect(Icons.texture("check", 24), Rect2(at + Vector2(r - 26, -r - 2), Vector2(26, 26)), false, UI.GOOD)
-	var font := get_theme_default_font()
-	var label_col := UI.TEXT if seen else UI.MUTED
+		draw_texture_rect(Icons.texture("check", 48), Rect2(at - isz / 2.0, isz), false, Color("8b94aa"))
+	else:
+		var tint: Color = col.lightened(0.3) if seen else Color("8b94aa")
+		draw_texture_rect(Icons.texture(icon, 48), Rect2(at - isz / 2.0, isz), false, Icons.tint(icon, tint))
+	var font: Font = UI._font(600)
+	var label_col := UI.TEXT if seen else Color("b4bacb")
 	if done:
 		label_col = UI.MUTED
-	draw_string_outline(font, at + Vector2(-110, r + 24), title, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, 6, Color(0, 0, 0, 0.55))
-	draw_string(font, at + Vector2(-110, r + 24), title, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, label_col)
+	draw_string_outline(font, at + Vector2(-110, r + 30), title, HORIZONTAL_ALIGNMENT_CENTER, 220, 18, 7, Color(0, 0, 0, 0.7))
+	draw_string(font, at + Vector2(-110, r + 30), title, HORIZONTAL_ALIGNMENT_CENTER, 220, 18, label_col)
 	if here:
 		# You are here.
-		var tip := at + Vector2(0, -r - 10 + 3.0 * sin(_t * 3.0))
+		var tip := at + Vector2(0, -r - 12 + 3.0 * sin(_t * 3.0))
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(0, 3), tip + Vector2(-15, -22), tip + Vector2(15, -22)]), UI.INK)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-11, -18), tip + Vector2(11, -18)]), UI.GOLD)

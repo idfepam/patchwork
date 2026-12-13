@@ -22,8 +22,10 @@ const rules = {
   grow_at: G.GROW_AT, level_at: G.LEVEL_AT, level_mult: [1, 1, 1.5, 2],
   hide: 25, deep: 3, yolk: 2, favour: 3, moves: G.MOVES, surprise: G.SURPRISE,
   dt: 0.05, fatigue_at: 25, max_time: 60, rival_sets: 4,
+  layers4: G.LAYERS4, narrow: G.NARROW, shortcut: G.SHORTCUT,
   kingdoms: G.KINGDOMS, quirks: G.QUIRKS, habitats: G.HABITATS, events: G.EVENTS,
-  parts: G.PARTS.map(({ id, home, name, kind, stats, rules }) => ({ id, home, name, kind, stats, rules })),
+  parts: G.PARTS.map(({ id, home, name, kind, stats, rules, pas, arch }) => ({ id, home, name, kind, stats, rules, ...(pas ? { pas } : {}), arch: arch || [] })),
+  archetypes: G.ARCHETYPES, strain_at: G.STRAIN_AT, strain_power: G.STRAIN_POWER, bleed_max: G.BLEED_MAX,
   ladder: G.LADDERS.draft,
   wild: { young: { hp: 0.7, aim: 'random', tries: 1 }, grown: { hp: 1, aim: 'auto', tries: 3 }, elder: { hp: 0.85, aim: 'auto', tries: 10 } },
   lands: G.LANDS,
@@ -60,7 +62,7 @@ const plain = (c) => ({ sel: c.sel, opts: { stage: c.stage, apex: c.apex, genes:
 // ---------- golden.json ----------
 const sig = (events) => G.hashSeed(events.map((e) => [e.type, e.who ?? '', e.dmg ?? '', e.socket ?? e.at ?? '', Math.round(e.t * 100)].join(',')).join(';'));
 const flowOf = (c) => Object.fromEntries(G.RES_IDS.map((r) => [r, { status: c.flow[r].status, makes: c.flow[r].makes, eats: c.flow[r].eats, links: c.flow[r].links.length }]));
-const shape = (c) => ({ ...plain(c), aim: c.aim, habitat: c.habitat, weather: c.weather, wild: c.wild || null, stats: c.stats, cap: c.cap, limb: c.limb, worth: c.worth, flow: flowOf(c), spill: c.spill, rules: c.rules.length });
+const shape = (c) => ({ ...plain(c), aim: c.aim, habitat: c.habitat, weather: c.weather, wild: c.wild || null, stats: c.stats, cap: c.cap, limb: c.limb, worth: c.worth, flow: flowOf(c), spill: c.spill, rules: c.rules.length, strain: c.strain, chargeRoom: c.chargeRoom });
 const HABS = [null, ...G.HABITATS.map((h) => h.id)], WEATHER = [null, 'storm', 'bloodmoon', 'bloom'];
 const golden = { rng: [], hash: [], builds: [], fights: [], wild: [], maps: [], hunts: [], offers: [] };
 
@@ -148,9 +150,17 @@ golden.special = [
   [{ head: 'cobra_head', core: 'toad_body', front: 'morel_club', back: 'venom_sacs+puffball', hind: 'gorilla_arms' }, { stage: 1, genes: ['fungal_trunk', 'elephant_legs'], levels: { morel_club: 2, toad_body: 3 }, quirk: 'deep', habitat: 'tar', weather: 'bloom' }],
   [{ head: 'angler_head', core: 'dynamo_core', front: 'shrimp_claw', hind: 'piston_legs', tail: 'eel_tail', back: 'tesla_spines' }, { stage: 2, genes: ['root_legs', 'jelly_tendrils'], levels: { eel_tail: 3, shrimp_claw: 3 }, quirk: 'yolk', habitat: 'reef', weather: 'storm', aim: 'back' }],
   [{ head: 'lamprey_mouth', core: 'fungal_trunk', front: 'elephant_legs', hind: 'spider_legs', tail: 'croc_tail', back: 'turtle_shell' }, { stage: 3, apex: 'tail', genes: ['eagle_wings', 'flytrap_head'], levels: { croc_tail: 2, elephant_legs: 3, eagle_wings: 3 }, quirk: 'hide', habitat: 'bone' }],
+  // One focused creature per archetype, so every keyword, passive and strain bonus is fought.
+  [{ head: 'wolf_head', core: 'bear_body', front: 'mantis_blades', back: 'bloodroot', hind: 'tiger_claws', tail: 'eel_tail' }, { stage: 2 }],
+  [{ head: 'cobra_head', core: 'fungal_trunk', front: 'morel_club', back: 'venom_sacs', hind: 'spider_legs', tail: 'scorpion_tail' }, { stage: 2 }],
+  [{ head: 'angler_head', core: 'dynamo_core', front: 'shrimp_claw', back: 'jelly_tendrils', hind: 'piston_legs', tail: 'eel_tail' }, { stage: 2 }],
+  [{ head: 'angler_head', core: 'toad_body', front: 'frog_legs', back: 'turtle_shell', hind: 'elephant_legs', tail: 'croc_tail' }, { stage: 2 }],
+  [{ head: 'flytrap_head', core: 'fungal_trunk', front: 'frog_legs', back: 'venom_sacs', hind: 'root_legs', tail: 'lizard_tail' }, { stage: 2 }],
+  [{ head: 'lamprey_mouth', core: 'toad_body', front: 'tiger_claws', back: 'eagle_wings', hind: 'mantis_blades', tail: 'eel_tail' }, { stage: 2, genes: ['spider_legs', 'piston_legs'] }],
 ].map(([sel, opts]) => ({ sel, opts, c: shape(G.build(sel, opts)) }));
 golden.special_fights = [];
-for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+const NS = golden.special.length;
+for (let i = 0; i < NS; i++) for (let j = 0; j < NS; j++) {
   if (i === j) continue;
   const a = G.build(...golden.special.slice(i, i + 1).map((s) => [s.sel, s.opts])[0]), b0 = golden.special[j];
   const b = G.build(b0.sel, { ...b0.opts, habitat: a.habitat, weather: a.weather });

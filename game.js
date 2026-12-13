@@ -156,7 +156,7 @@
       rules: part.rules.map((r) => {
         const o = { ...r };
         for (const k of ['make', 'inject', 'drain']) if (r[k]) o[k] = [r[k][0], up(r[k][1])];
-        for (const k of ['dmg', 'pierce', 'heal', 'haste', 'reflect']) if (r[k]) o[k] = up(r[k]);
+        for (const k of ['dmg', 'pierce', 'heal', 'haste', 'reflect', 'bleed', 'lash']) if (r[k]) o[k] = up(r[k]);
         if (r.guard) o.guard = Math.min(80, up(r.guard));
         if (r.stun) o.stun = Math.round(r.stun * m * 10) / 10;
         return o;
@@ -165,49 +165,181 @@
   }
 
   // A rule fires on a trigger: 'sec' (every second), 'attack' (when this creature attacks),
-  // 'hit' (when its attack lands) or 'hurt' (when it is attacked). With `eat` it fires only if
-  // the sockets in reach can pay. Effects: make, inject, drain, dmg, pierce, stun, heal, haste, guard, reflect.
+  // 'hit' (when its attack lands), 'hurt' (when it is attacked), 'sever' (when its hit cuts off an
+  // enemy part) or 'regrow' (when one of its own parts grows back). With `eat` it fires only if
+  // the sockets in reach can pay. Effects: make, inject, drain, dmg, pierce, stun, heal, haste,
+  // guard, reflect, bleed (Bleed stacks on the enemy), lash (damage straight to the enemy);
+  // attack rules may also scale: perBleed (+damage per enemy Bleed stack, up to perBleedMax),
+  // perToxin (+armor-piercing damage per Toxin in the enemy's core).
+  //
+  // Keywords (see design/ARCHETYPES.md):
+  //   Bleed: each stack costs its owner 1 health a second. Each heal it gets removes two stacks;
+  //   armor holds back a stack per point.
+  //   Venom: Toxin put into an enemy's core; what does not fit spills and hurts it.
+  //   Shock: Charge put into an enemy's core; a part with `shock` makes every Charge there hurt.
+  //   Rot: while you have a part with `rot` and the enemy's core holds Toxin, its healing is cut by a third.
+  //
+  // pas: a part's passive signature, active while the part is attached (or absorbed as a gene):
+  //   lure        enemy hits with no aim of their own land on this part
+  //   limbAura    your other outer parts have this much more part health
+  //   dodgeCrit   each dodge makes your next hit a critical hit
+  //   silk        enemy parts you cut off never grow back
+  //   thorns      'armor': every attacker takes damage equal to half your armor
+  //   rot         see Rot above
+  //   shock       the enemy loses this much health a second per Charge in its own core
+  //   hurtToxin   every second time you are hit, this much Toxin goes into the attacker's core
+  //   rage        below half health its making rules make twice as much
+  //   discharge   when it is cut off, each Charge in its socket hits the enemy for this much
+  //   hasteBleed  while you are sped up, each of your hits puts this many Bleed on the enemy
+  //   venomStun   while the enemy's core is full of Toxin, your hits stun for this long
+  //   slow        the enemy attacks this many percent slower
+  //   spillToEnemy what overflows its socket goes into the enemy's core instead of hurting you
+  //   regrows     grows back after it is cut off, like a Cold-blood part
+  // arch: the archetypes the part belongs to, as maker (+) or payoff (*), for the bots and the
+  // bestiary: bleed, venom, storm, bulwark, endure, swarm.
   const make = (res, n, on) => ({ on: on || 'sec', make: [res, n] });
   const eat = (res, n, on, effects) => ({ on, eat: [res, n], ...effects });
 
   // home: the socket the part naturally belongs to (used for grouping, drawing and default placement).
   const P = (id, home, name, kind, stats, ...rules) => ({ id, home, name, kind, kinds: [kind], stats, rules });
+  // Adds the passive signature and the archetype roles to a part.
+  const S = (part, pas, arch) => ({ ...part, ...(pas ? { pas } : {}), arch: arch || [] });
   const PARTS = [
-    P('wolf_head', 'head', 'Wolf Head', 'Beast', { atk: 2, crit: 5 }, eat('blood', 1, 'attack', { dmg: 8 })),
-    P('cobra_head', 'head', 'Cobra Head', 'Cold-blood', { atk: 3 }, eat('toxin', 1, 'attack', { inject: ['toxin', 3] })),
-    P('angler_head', 'head', 'Anglerfish Head', 'Sea', { hp: 25, atk: 2 }, make('charge', 1)),
-    P('lamprey_mouth', 'head', 'Lamprey Mouth', 'Sea', {}, { on: 'hit', make: ['blood', 1], drain: ['blood', 1] }),
-    P('flytrap_head', 'head', 'Flytrap Head', 'Plant', { hp: 10, atk: 3 }, eat('toxin', 1, 'attack', { heal: 5 })),
+    S(P('wolf_head', 'head', 'Wolf Head', 'Beast', { atk: 2, crit: 5 }, eat('blood', 1, 'attack', { dmg: 4, perBleed: 2, perBleedMax: 12 })), null, ['bleed*']),
+    S(P('cobra_head', 'head', 'Cobra Head', 'Cold-blood', { atk: 3 }, eat('toxin', 1, 'attack', { inject: ['toxin', 2] })), { venomStun: 0.2 }, ['venom+', 'venom*']),
+    S(P('angler_head', 'head', 'Anglerfish Head', 'Sea', { hp: 25, atk: 2 }, make('charge', 1)), { lure: 1 }, ['storm+', 'bulwark+']),
+    S(P('lamprey_mouth', 'head', 'Lamprey Mouth', 'Sea', {}, { on: 'hit', make: ['blood', 1], drain: ['blood', 1] }), null, ['bleed+', 'swarm+']),
+    S(P('flytrap_head', 'head', 'Flytrap Head', 'Plant', { hp: 10, atk: 3 }, eat('toxin', 1, 'attack', { heal: 5 }), { on: 'sever', heal: 20 }), null, ['endure*']),
 
-    P('bear_body', 'core', 'Bear Body', 'Beast', { hp: 40 }, make('blood', 1)),
-    P('toad_body', 'core', 'Toad Body', 'Cold-blood', { hp: 55 }, make('toxin', 1)),
-    P('dynamo_core', 'core', 'Dynamo Core', 'Machine', { hp: 50 }, eat('blood', 1, 'sec', { make: ['charge', 3] })),
-    P('fungal_trunk', 'core', 'Fungal Trunk', 'Fungus', { hp: 40 }, eat('toxin', 1, 'sec', { heal: 5 })),
+    S(P('bear_body', 'core', 'Bear Body', 'Beast', { hp: 40 }, make('blood', 1)), { rage: 1 }, ['bleed+']),
+    S(P('toad_body', 'core', 'Toad Body', 'Cold-blood', { hp: 55 }, make('toxin', 1)), { hurtToxin: 1 }, ['venom+', 'bulwark+']),
+    S(P('dynamo_core', 'core', 'Dynamo Core', 'Machine', { hp: 50 }, eat('blood', 1, 'sec', { make: ['charge', 3] })), null, ['storm+']),
+    S(P('fungal_trunk', 'core', 'Fungal Trunk', 'Fungus', { hp: 40 }, eat('toxin', 1, 'sec', { heal: 8 })), { rot: 1 }, ['venom*', 'endure+']),
 
-    P('tiger_claws', 'front', 'Tiger Claws', 'Beast', { atk: 3, crit: 5 }, make('blood', 1, 'hit')),
-    P('shrimp_claw', 'front', 'Pistol Shrimp Claw', 'Sea', { atk: 1 }, eat('charge', 2, 'attack', { pierce: 6, stun: 0.4 })),
-    P('mantis_blades', 'front', 'Mantis Blades', 'Bug', { atk: 2, spd: 5 }, eat('blood', 1, 'sec', { haste: 45 })),
-    P('gorilla_arms', 'front', 'Gorilla Arms', 'Beast', { atk: 3, spd: -10 }, eat('blood', 2, 'attack', { dmg: 18 })),
-    P('morel_club', 'front', 'Morel Club', 'Fungus', { atk: 3 }, eat('toxin', 1, 'attack', { dmg: 7 })),
+    S(P('tiger_claws', 'front', 'Tiger Claws', 'Beast', { atk: 3, crit: 5 }, { on: 'hit', make: ['blood', 1], bleed: 1 }), null, ['bleed+', 'swarm+']),
+    S(P('shrimp_claw', 'front', 'Pistol Shrimp Claw', 'Sea', { atk: 1 }, eat('charge', 2, 'attack', { pierce: 8, stun: 0.3 })), null, ['storm*']),
+    S(P('mantis_blades', 'front', 'Mantis Blades', 'Bug', { atk: 2, spd: 5 }, eat('blood', 1, 'sec', { haste: 35 })), { hasteBleed: 1 }, ['bleed+', 'swarm*']),
+    S(P('gorilla_arms', 'front', 'Gorilla Arms', 'Beast', { atk: 3, spd: -10 }, eat('blood', 2, 'attack', { dmg: 18 })), null, ['bleed*']),
+    S(P('morel_club', 'front', 'Morel Club', 'Fungus', { atk: 3 }, eat('toxin', 1, 'attack', { dmg: 4 })), null, ['venom*']),
 
-    P('frog_legs', 'hind', 'Frog Legs', 'Cold-blood', { hp: 15, dodge: 5 }, eat('blood', 1, 'hurt', { guard: 40 })),
-    P('elephant_legs', 'hind', 'Elephant Legs', 'Beast', { hp: 45, armor: 2, spd: -10, cap: 3 }),
-    P('spider_legs', 'hind', 'Spider Legs', 'Bug', { spd: 15 }, make('toxin', 1, 'hit')),
-    P('piston_legs', 'hind', 'Piston Legs', 'Machine', { hp: 15, spd: 5 }, eat('charge', 1, 'sec', { haste: 45 })),
-    P('root_legs', 'hind', 'Root Legs', 'Plant', { hp: 30, spd: -5 }, eat('charge', 1, 'sec', { heal: 6 })),
+    S(P('frog_legs', 'hind', 'Frog Legs', 'Cold-blood', { hp: 15, dodge: 5 }, eat('blood', 1, 'hurt', { guard: 40 })), null, ['bulwark*', 'endure+']),
+    S(P('elephant_legs', 'hind', 'Elephant Legs', 'Beast', { hp: 45, armor: 3, spd: -10, cap: 3 }), { limbAura: 20 }, ['bulwark+']),
+    S(P('spider_legs', 'hind', 'Spider Legs', 'Bug', { spd: 15 }, make('toxin', 1, 'hit')), { silk: 1 }, ['venom+', 'swarm+']),
+    S(P('piston_legs', 'hind', 'Piston Legs', 'Machine', { hp: 15, spd: 5 }, eat('charge', 1, 'sec', { haste: 45 })), null, ['storm*', 'swarm*']),
+    S(P('root_legs', 'hind', 'Root Legs', 'Plant', { hp: 30, spd: -5 }, eat('toxin', 1, 'sec', { heal: 8 })), null, ['endure*']),
 
-    P('scorpion_tail', 'tail', 'Scorpion Tail', 'Bug', { atk: 2 }, eat('toxin', 2, 'attack', { pierce: 9 })),
-    P('eel_tail', 'tail', 'Eel Tail', 'Sea', { hp: 30 }, make('charge', 2)),
-    P('croc_tail', 'tail', 'Crocodile Tail', 'Cold-blood', { hp: 25, armor: 2 }, eat('blood', 1, 'hurt', { reflect: 5 })),
-    P('lizard_tail', 'tail', 'Lizard Tail', 'Cold-blood', { hp: 20 }, eat('blood', 1, 'sec', { heal: 9 })),
+    S(P('scorpion_tail', 'tail', 'Scorpion Tail', 'Bug', { atk: 2 }, eat('toxin', 2, 'attack', { pierce: 6, perToxin: 0.5 })), null, ['venom*']),
+    S(P('eel_tail', 'tail', 'Eel Tail', 'Sea', { hp: 30 }, make('charge', 2)), { discharge: 3 }, ['storm+']),
+    S(P('croc_tail', 'tail', 'Crocodile Tail', 'Cold-blood', { hp: 25, armor: 1 }, eat('blood', 1, 'hurt', { reflect: 5 }), { on: 'regrow', lash: 25 }), null, ['bulwark*', 'endure*']),
+    S(P('lizard_tail', 'tail', 'Lizard Tail', 'Cold-blood', { hp: 20 }, eat('toxin', 1, 'sec', { heal: 12 }), { on: 'regrow', heal: 20 }), null, ['endure*']),
 
-    P('eagle_wings', 'back', 'Eagle Wings', 'Beast', { dodge: 15, spd: 10 }),
-    P('venom_sacs', 'back', 'Venom Sacs', 'Cold-blood', { hp: 30 }, make('toxin', 2)),
-    P('bloodroot', 'back', 'Bloodroot Vines', 'Plant', { hp: 25 }, make('blood', 1)),
-    P('tesla_spines', 'back', 'Tesla Spines', 'Machine', { hp: 15 }, eat('charge', 1, 'hurt', { reflect: 8 })),
-    P('puffball', 'back', 'Puffball Spores', 'Fungus', { hp: 15 }, eat('toxin', 1, 'sec', { inject: ['toxin', 3] })),
-    P('turtle_shell', 'back', 'Turtle Shell', 'Cold-blood', { hp: 15, armor: 3, cap: 2 }),
-    P('jelly_tendrils', 'back', 'Jellyfish Tendrils', 'Sea', { atk: 3 }, eat('charge', 1, 'attack', { inject: ['charge', 3] })),
+    S(P('eagle_wings', 'back', 'Eagle Wings', 'Beast', { dodge: 12, spd: 10 }), { dodgeCrit: 1 }, ['swarm*']),
+    S(P('venom_sacs', 'back', 'Venom Sacs', 'Cold-blood', { hp: 30 }, make('toxin', 2)), null, ['venom+']),
+    S(P('bloodroot', 'back', 'Bloodroot Vines', 'Plant', { hp: 25 }, make('blood', 1)), null, ['bleed+']),
+    S(P('tesla_spines', 'back', 'Tesla Spines', 'Machine', { hp: 15 }, eat('charge', 1, 'hurt', { reflect: 8 })), null, ['storm*', 'bulwark*']),
+    S(P('puffball', 'back', 'Puffball Spores', 'Fungus', { hp: 15 }, eat('toxin', 1, 'sec', { inject: ['toxin', 3] })), null, ['venom*']),
+    S(P('turtle_shell', 'back', 'Turtle Shell', 'Cold-blood', { hp: 15, armor: 4, cap: 2 }), { thorns: 'armor' }, ['bulwark*']),
+    S(P('jelly_tendrils', 'back', 'Jellyfish Tendrils', 'Sea', { atk: 3 }, eat('charge', 1, 'attack', { inject: ['charge', 3] })), { shock: 1 }, ['storm*']),
+
+    // ---- Roster wave 1 (ROSTER.md): six more per kingdom ----
+    S(P('lion_head', 'head', 'Lion Head', 'Beast', { atk: 3, hp: 10 }, eat('blood', 1, 'attack', { dmg: 3 })), { slow: 10 }, ['bleed*', 'bulwark+']),
+    S(P('rhino_head', 'head', 'Rhinoceros Horn', 'Beast', { atk: 2, armor: 2 }, eat('blood', 1, 'attack', { pierce: 5 })), null, ['bulwark*', 'bleed*']),
+    S(P('armadillo_body', 'core', 'Armadillo Body', 'Beast', { hp: 45, armor: 2 }, make('blood', 1)), null, ['bulwark+', 'bleed+']),
+    S(P('cheetah_legs', 'hind', 'Cheetah Legs', 'Beast', { spd: 20 }), null, ['swarm+']),
+    S(P('skunk_tail', 'tail', 'Skunk Tail', 'Beast', { hp: 15 }, make('toxin', 1)), { spillToEnemy: 1 }, ['venom+']),
+    S(P('porcupine_quills', 'back', 'Porcupine Quills', 'Beast', { hp: 20, armor: 1 }, { on: 'hurt', bleed: 1 }), null, ['bulwark*', 'bleed+']),
+
+    S(P('komodo_claws', 'front', 'Komodo Claws', 'Cold-blood', { atk: 2 }, { on: 'hit', inject: ['toxin', 1], bleed: 1 }), null, ['venom+', 'bleed+']),
+    S(P('gecko_pads', 'front', 'Gecko Pads', 'Cold-blood', { spd: 5, dodge: 6 }), null, ['swarm*']),
+    S(P('chameleon_head', 'head', 'Chameleon Head', 'Cold-blood', { atk: 2, dodge: 6 }, eat('toxin', 1, 'attack', { dmg: 5 })), null, ['swarm*', 'venom*']),
+    S(P('axolotl_legs', 'hind', 'Axolotl Legs', 'Cold-blood', { hp: 25 }, { on: 'regrow', heal: 20 }), null, ['endure*']),
+    S(P('python_body', 'core', 'Python Body', 'Cold-blood', { hp: 60 }, eat('blood', 1, 'sec', { heal: 8 })), null, ['endure+', 'bulwark+']),
+    S(P('stegosaurus_plates', 'back', 'Stegosaurus Plates', 'Cold-blood', { hp: 20, armor: 2 }, { on: 'hurt', reflect: 4 }), null, ['bulwark*']),
+
+    S(P('shark_head', 'head', 'Great White Head', 'Sea', { atk: 3 }, eat('blood', 1, 'attack', { dmg: 4, perBleed: 2, perBleedMax: 10 })), null, ['bleed*']),
+    S(P('octopus_arms', 'front', 'Octopus Arms', 'Sea', { atk: 1, dodge: 5 }, eat('charge', 1, 'attack', { stun: 0.3, inject: ['charge', 1] })), null, ['storm*']),
+    S(P('mantis_shrimp_fist', 'front', 'Mantis Shrimp Fist', 'Sea', { atk: 2 }, eat('charge', 2, 'attack', { dmg: 15 })), null, ['storm*']),
+    S(P('stingray_tail', 'tail', 'Stingray Barb', 'Sea', { atk: 2 }, eat('toxin', 1, 'attack', { pierce: 6, inject: ['toxin', 2] })), null, ['venom*']),
+    S(P('urchin_spines', 'back', 'Sea Urchin Spines', 'Sea', { hp: 15, armor: 1 }, { on: 'hurt', reflect: 3 }), null, ['bulwark*']),
+    S(P('starfish_arms', 'hind', 'Starfish Arms', 'Sea', { hp: 20 }, make('charge', 1)), { regrows: 1 }, ['endure+', 'storm+']),
+
+    S(P('stag_mandibles', 'head', 'Stag Beetle Mandibles', 'Bug', { atk: 3, armor: 1 }, eat('toxin', 1, 'attack', { dmg: 5 })), null, ['swarm*', 'bulwark+']),
+    S(P('mosquito_proboscis', 'head', 'Mosquito Proboscis', 'Bug', { spd: 5 }, { on: 'hit', drain: ['blood', 2], bleed: 1 }), null, ['bleed+', 'swarm+']),
+    S(P('bee_stinger', 'tail', 'Honeybee Stinger', 'Bug', { atk: 1, spd: 5 }, { on: 'hit', inject: ['toxin', 1] }), null, ['swarm+', 'venom+']),
+    S(P('dragonfly_wings', 'back', 'Dragonfly Wings', 'Bug', { spd: 15, dodge: 5 }), null, ['swarm*']),
+    S(P('flea_legs', 'hind', 'Flea Legs', 'Bug', { spd: 5, dodge: 7 }), null, ['swarm*']),
+    S(P('centipede_legs', 'front', 'Centipede Legs', 'Bug', { atk: 2, spd: 5 }, { on: 'hit', inject: ['toxin', 1] }), null, ['venom+', 'swarm+']),
+
+    S(P('sunflower_head', 'head', 'Sunflower Head', 'Plant', { hp: 15 }, make('charge', 2)), null, ['storm+', 'endure+']),
+    S(P('bramble_arms', 'front', 'Bramble Arms', 'Plant', { atk: 2, armor: 1 }, { on: 'hit', bleed: 1 }), null, ['bleed+', 'bulwark+']),
+    S(P('pitcher_body', 'core', 'Pitcher Body', 'Plant', { hp: 50 }, eat('toxin', 1, 'sec', { heal: 8 })), null, ['endure+', 'venom*']),
+    S(P('bamboo_tail', 'tail', 'Bamboo Tail', 'Plant', { hp: 15, spd: 10 }), null, ['swarm+']),
+    S(P('oak_bark', 'back', 'Oak Bark', 'Plant', { hp: 30, armor: 2 }), null, ['bulwark+']),
+    S(P('cactus_legs', 'hind', 'Cactus Legs', 'Plant', { hp: 25 }, { on: 'hurt', reflect: 3 }), null, ['bulwark*', 'endure+']),
+
+    S(P('drill_arm', 'front', 'Drill Arm', 'Machine', { atk: 3 }, eat('charge', 1, 'attack', { pierce: 8 })), null, ['storm*']),
+    S(P('buzzsaw_arm', 'front', 'Buzzsaw Arm', 'Machine', { atk: 2 }, eat('charge', 1, 'attack', { dmg: 5, bleed: 1 })), null, ['bleed+', 'storm*']),
+    S(P('tank_treads', 'hind', 'Tank Treads', 'Machine', { hp: 30, armor: 2, spd: -5 }), { limbAura: 10 }, ['bulwark+']),
+    S(P('battery_tail', 'tail', 'Battery Tail', 'Machine', { hp: 20, cap: 2 }, make('charge', 1)), null, ['storm+']),
+    S(P('solar_panels', 'back', 'Solar Panels', 'Machine', { hp: 10 }, make('charge', 2)), null, ['storm+']),
+    S(P('grinder_jaws', 'head', 'Grinder Jaws', 'Machine', { atk: 3 }, eat('blood', 1, 'attack', { dmg: 6 })), null, ['bleed*']),
+
+    S(P('inkcap_head', 'head', 'Ink Cap Head', 'Fungus', { hp: 10 }, eat('toxin', 1, 'attack', { inject: ['toxin', 3] })), null, ['venom*']),
+    S(P('cordyceps_crown', 'head', 'Cordyceps Crown', 'Fungus', { hp: 10 }, eat('toxin', 1, 'sec', { inject: ['toxin', 2] })), { rot: 1 }, ['venom*']),
+    S(P('slime_mould_arms', 'front', 'Slime Mould Arms', 'Fungus', { hp: 15 }, eat('toxin', 1, 'attack', { heal: 6, dmg: 3 })), null, ['endure*']),
+    S(P('earthstar_legs', 'hind', 'Earthstar Legs', 'Fungus', { hp: 20 }, { on: 'hurt', make: ['toxin', 1] }), null, ['venom+']),
+    S(P('ghost_fungus_tail', 'tail', 'Ghost Fungus Tail', 'Fungus', { hp: 15 }, make('charge', 1)), null, ['storm+']),
+    S(P('fly_agaric_cap', 'back', 'Fly Agaric Cap', 'Fungus', { hp: 15 }, make('toxin', 1)), { venomStun: 0.15 }, ['venom+']),
+
+    // ---- Roster wave 2 ----
+    S(P('hippo_jaws', 'head', 'Hippopotamus Jaws', 'Beast', { atk: 2, hp: 15 }, eat('blood', 2, 'attack', { dmg: 9 })), null, ['bleed*', 'bulwark+']),
+    S(P('kangaroo_legs', 'hind', 'Kangaroo Legs', 'Beast', { atk: 2, dodge: 3 }, eat('blood', 1, 'attack', { dmg: 4 })), null, ['swarm*']),
+    S(P('bat_wings', 'back', 'Bat Wings', 'Beast', { dodge: 6, spd: 5 }, { on: 'hit', drain: ['blood', 1] }), null, ['bleed+', 'swarm*']),
+    S(P('owl_head', 'head', 'Owl Head', 'Beast', { atk: 2, crit: 7 }), null, ['swarm*']),
+    S(P('pangolin_tail', 'tail', 'Pangolin Tail', 'Beast', { hp: 20, armor: 2 }), null, ['bulwark+']),
+    S(P('honey_badger_body', 'core', 'Honey Badger Body', 'Beast', { hp: 45 }, eat('toxin', 1, 'sec', { heal: 6 })), null, ['endure+', 'bulwark+']),
+
+    S(P('rattlesnake_tail', 'tail', 'Rattlesnake Tail', 'Cold-blood', { hp: 15 }, { on: 'hurt', inject: ['toxin', 1] }), null, ['venom+']),
+    S(P('triceratops_head', 'head', 'Triceratops Head', 'Cold-blood', { hp: 15, armor: 2 }, eat('blood', 1, 'attack', { pierce: 4 })), null, ['bulwark*']),
+    S(P('trex_jaws', 'head', 'Tyrannosaurus Jaws', 'Cold-blood', { atk: 3, spd: -5 }, eat('blood', 2, 'attack', { dmg: 10 })), null, ['bleed*']),
+    S(P('raptor_claws', 'hind', 'Velociraptor Claws', 'Cold-blood', { atk: 2, crit: 8 }, { on: 'hit', bleed: 1 }), null, ['bleed+']),
+    S(P('ankylosaurus_club', 'tail', 'Ankylosaurus Club', 'Cold-blood', { hp: 15, armor: 1 }, { on: 'hurt', reflect: 5 }), null, ['bulwark*']),
+    S(P('salamander_body', 'core', 'Fire Salamander Body', 'Cold-blood', { hp: 45 }, make('toxin', 1)), { hurtToxin: 1 }, ['venom+', 'endure+']),
+
+    S(P('narwhal_tusk', 'head', 'Narwhal Tusk', 'Sea', { atk: 2, hp: 10 }, eat('charge', 1, 'attack', { pierce: 8 })), null, ['storm*']),
+    S(P('crab_pincers', 'front', 'Crab Pincers', 'Sea', { atk: 3, armor: 1 }), null, ['bulwark+']),
+    S(P('puffer_body', 'core', 'Pufferfish Body', 'Sea', { hp: 45 }, make('toxin', 1)), { thorns: 'armor' }, ['venom+', 'bulwark+']),
+    S(P('lionfish_fins', 'back', 'Lionfish Fins', 'Sea', { hp: 10 }, { on: 'hurt', inject: ['toxin', 1] }), null, ['venom+']),
+    S(P('seahorse_tail', 'tail', 'Seahorse Tail', 'Sea', { hp: 15, dodge: 5 }, make('charge', 2)), null, ['storm+', 'swarm+']),
+    S(P('hermit_shell', 'back', 'Hermit Crab Shell', 'Sea', { hp: 20, armor: 2, cap: 2 }), null, ['bulwark+']),
+
+    S(P('dung_beetle_legs', 'hind', 'Dung Beetle Legs', 'Bug', { hp: 15, armor: 1 }), null, ['bulwark+']),
+    S(P('firefly_lantern', 'tail', 'Firefly Lantern', 'Bug', { hp: 15 }, make('charge', 2)), null, ['storm+']),
+    S(P('tarantula_legs', 'hind', 'Tarantula Legs', 'Bug', { hp: 10, dodge: 3 }, { on: 'hit', bleed: 1 }), null, ['bleed+']),
+    S(P('earwig_pincers', 'tail', 'Earwig Pincers', 'Bug', { atk: 2 }, { on: 'hit', bleed: 1 }), null, ['bleed+']),
+    S(P('butterfly_wings', 'back', 'Butterfly Wings', 'Bug', { dodge: 7, spd: 5 }), null, ['swarm*']),
+    S(P('rhino_beetle_horn', 'head', 'Rhinoceros Beetle Horn', 'Bug', { atk: 2, armor: 2 }, eat('toxin', 1, 'attack', { dmg: 4 })), null, ['bulwark*']),
+
+    S(P('rose_thorns', 'back', 'Rose Thorns', 'Plant', { hp: 15 }, { on: 'hurt', bleed: 1 }), null, ['bleed+', 'bulwark*']),
+    S(P('nettle_arms', 'front', 'Nettle Arms', 'Plant', { atk: 1 }, { on: 'hit', inject: ['toxin', 1] }), null, ['venom+']),
+    S(P('chili_head', 'head', 'Chili Pepper Head', 'Plant', { atk: 3 }, eat('blood', 1, 'attack', { dmg: 5 })), null, ['bleed*']),
+    S(P('mangrove_roots', 'hind', 'Mangrove Roots', 'Plant', { hp: 30 }, eat('toxin', 1, 'sec', { heal: 7 })), null, ['endure*']),
+    S(P('dandelion_tail', 'tail', 'Dandelion Tail', 'Plant', { dodge: 4, spd: 5 }), null, ['swarm+']),
+    S(P('ivy_arms', 'front', 'Ivy Arms', 'Plant', { hp: 15 }, make('blood', 1)), null, ['endure+', 'bleed+']),
+
+    S(P('jackhammer_legs', 'hind', 'Jackhammer Legs', 'Machine', { atk: 2, hp: 15 }, eat('charge', 1, 'attack', { stun: 0.3, dmg: 3 })), null, ['storm*']),
+    S(P('jet_engine', 'back', 'Jet Engine', 'Machine', { spd: 10 }), null, ['swarm+']),
+    S(P('laser_eye', 'head', 'Laser Eye', 'Machine', { atk: 2 }, eat('charge', 1, 'attack', { pierce: 9 })), null, ['storm*']),
+    S(P('wrecking_ball', 'tail', 'Wrecking Ball', 'Machine', { atk: 3, hp: 10 }, eat('charge', 1, 'attack', { dmg: 10 })), null, ['storm*']),
+    S(P('electromagnet_arms', 'front', 'Electromagnet Arms', 'Machine', { atk: 1 }, { on: 'hit', drain: ['charge', 2] }), null, ['storm+']),
+    S(P('armour_plating', 'back', 'Armour Plating', 'Machine', { hp: 10, armor: 3 }), null, ['bulwark+']),
+
+    S(P('death_cap_head', 'head', 'Death Cap Head', 'Fungus', { hp: 10 }, eat('toxin', 1, 'attack', { inject: ['toxin', 2] })), { rot: 1 }, ['venom*']),
+    S(P('turkey_tail', 'tail', 'Turkey Tail', 'Fungus', { hp: 15, armor: 1 }, make('toxin', 1)), null, ['venom+', 'bulwark+']),
+    S(P('coral_fungus_legs', 'hind', 'Coral Fungus Legs', 'Fungus', { hp: 20 }, make('toxin', 1)), null, ['venom+', 'endure+']),
+    S(P('lions_mane', 'back', "Lion's Mane", 'Fungus', { hp: 20 }, eat('toxin', 1, 'sec', { heal: 9 })), null, ['endure*']),
+    S(P('stinkhorn_tail', 'tail', 'Stinkhorn Tail', 'Fungus', { hp: 10 }, { on: 'hurt', inject: ['toxin', 1] }), null, ['venom+']),
+    S(P('chicken_fungus_arms', 'front', 'Chicken of the Woods Arms', 'Fungus', { hp: 20, atk: 2 }, eat('toxin', 1, 'attack', { heal: 6 })), null, ['endure*']),
   ];
   // Splicing: two parts fused into one hybrid. It keeps the first part's body (its stats, where
   // it fits, how it looks) and the second part's ability, and has both kingdoms' traits.
@@ -218,7 +350,7 @@
   const splice = (a, b) => ({
     id: a.id + '+' + b.id, hybrid: [a.id, b.id], look: a.id, home: a.home,
     name: `${shortName(b)}-${a.name}`, kind: a.kind, kinds: [...new Set([a.kind, b.kind])],
-    stats: a.stats, rules: b.rules,
+    stats: a.stats, rules: b.rules, ...(b.pas ? { pas: b.pas } : {}), arch: b.arch || [],
   });
   const BASE_BY_ID = Object.fromEntries(PARTS.map((p) => [p.id, p]));
   const hybrids = {};
@@ -246,9 +378,9 @@
   };
   const describe = (stats) => Object.entries(stats).map(([k, v]) => STAT_TEXT[k](v)).join(', ');
 
-  const WHEN = { sec: 'every second', attack: 'per attack', hit: 'when it hits', hurt: 'when attacked' };
+  const WHEN = { sec: 'every second', attack: 'per attack', hit: 'when it hits', hurt: 'when attacked', sever: 'when you cut off an enemy part', regrow: 'when a part of yours grows back' };
   // For gene rules, which fire every second time.
-  const WHEN_SLOW = { sec: 'every 2 seconds', attack: 'every 2nd attack', hit: 'every 2nd hit', hurt: 'every 2nd time attacked' };
+  const WHEN_SLOW = { sec: 'every 2 seconds', attack: 'every 2nd attack', hit: 'every 2nd hit', hurt: 'every 2nd time attacked', sever: 'every 2nd enemy part you cut off', regrow: 'every 2nd part that grows back' };
   function ruleText(r) {
     const fx = [];
     if (r.make) fx.push(`makes ${r.make[1]} ${RES[r.make[0]]}`);
@@ -261,10 +393,34 @@
     if (r.haste) fx.push(`+${r.haste}% attack speed`);
     if (r.guard) fx.push(`the hit does ${r.guard}% less damage`);
     if (r.reflect) fx.push(`attacker takes ${r.reflect} damage`);
+    if (r.bleed) fx.push(`${r.bleed} Bleed on the enemy`);
+    if (r.lash) fx.push(`the enemy takes ${r.lash} damage`);
+    if (r.perBleed) fx.push(`+${r.perBleed} more for each Bleed on the enemy (up to +${r.perBleedMax})`);
+    if (r.perToxin) fx.push(`+${r.perToxin} more for each Toxin in the enemy's core`);
     const text = fx.join(', '), when = (r.every ? WHEN_SLOW : WHEN)[r.on];
     if (r.eat) return `Eats ${r.eat[1]} ${RES[r.eat[0]]} ${when}: ${text}`;
     return text[0].toUpperCase() + text.slice(1) + ' ' + when;
   }
+
+  // What a part's passive signature does, in words.
+  const PAS_TEXT = {
+    lure: () => 'Its lure draws the enemy\'s hits: with no aim of their own, they land on it',
+    limbAura: (v) => `Your other outer parts have ${v} more part health`,
+    dodgeCrit: () => 'Each time you dodge, your next hit is a critical hit',
+    silk: () => 'Enemy parts you cut off are wrapped in silk and never grow back',
+    thorns: () => 'Every attacker takes damage equal to half your armor',
+    rot: () => 'Rot: while the enemy\'s core holds Toxin, its healing is cut by a third',
+    shock: (v) => `Shock: the enemy loses ${v} health a second for each Charge in its core`,
+    hurtToxin: (v) => `Every second time you are hit, ${v} Toxin goes into the attacker's core`,
+    rage: () => 'Below half health it makes twice as much',
+    discharge: (v) => `When it is cut off, each Charge in its socket hits the enemy for ${v}`,
+    hasteBleed: (v) => `While you are sped up, your hits put ${v} Bleed on the enemy`,
+    venomStun: (v) => `While the enemy's core is full of Toxin, your hits stun for ${v}s`,
+    slow: (v) => `Its roar: the enemy attacks ${v}% slower`,
+    spillToEnemy: () => 'What overflows its socket sprays into the enemy\'s core instead of hurting you',
+    regrows: () => 'Grows back 4 seconds after it is cut off',
+  };
+  const pasText = (pas) => Object.entries(pas || {}).map(([k, v]) => PAS_TEXT[k](v));
 
   // Build-time picture of each resource: who makes it, who eats it, and which of them touch.
   // status: none | spill (made, never eaten) | starved (eaten, never made) | apart (made and
@@ -325,7 +481,48 @@
     home: 'core',
     stats: part.rules.length ? {} : Object.fromEntries(Object.entries(part.stats).map(([k, v]) => [k, Math.round(v / 2)])),
     rules: part.rules.map((r) => (isKind(part, 'Plant') ? { ...r } : { ...r, every: 2 })),
+    ...(part.pas ? { pas: part.pas } : {}),
+    arch: part.arch || [],
   });
+
+  // Strains. Parts of one archetype that touch each other form a strain; genes join the strain
+  // that runs through the core. A strain of STRAIN_AT[0] parts gives its first bonus, one of
+  // STRAIN_AT[1] its second. Which sockets touch is the same as for feeding (Mycelium included).
+  const ARCHETYPES = [
+    { id: 'bleed', name: 'Bleed', bonus: ['Your Bleed hurts 1.5 times as much', 'Your Bleed hurts twice as much'] },
+    { id: 'venom', name: 'Venom', bonus: ['Toxin the enemy spills hurts it a quarter more', 'Toxin the enemy spills hurts it half as much again'] },
+    { id: 'storm', name: 'Storm', bonus: ['Your sockets hold 2 more Charge, and your Shock hurts a quarter more', 'Your sockets hold 4 more Charge, and your Shock hurts half as much again'] },
+    { id: 'bulwark', name: 'Bulwark', bonus: ['+2 armor', '+3 armor'] },
+    { id: 'endure', name: 'Endure', bonus: ['Your healing is 30% stronger', 'Your healing is 60% stronger'] },
+    { id: 'swarm', name: 'Swarm', bonus: ['+10% attack speed', '+25% attack speed'] },
+  ];
+  const ARCH_IDS = ARCHETYPES.map((a) => a.id);
+  const STRAIN_AT = [3, 5];
+  // How strong each archetype's strain bonus is (tuned by tools/tune.js), and the extra health
+  // every strain tier gives: focus is rewarded on its own, whatever the archetype.
+  const STRAIN_POWER = { bleed: 0.48, venom: 4, storm: 3.7, bulwark: 1.18, endure: 4, swarm: 0.87, health: 0.08 };
+  const SP = (a, steps, tier) => 1 + STRAIN_POWER[a] * steps[tier];
+  const archOf = (part) => (part.arch || []).map((a) => a.replace(/[+*]$/, ''));
+  // For each archetype: the size of its biggest strain and the tier it reaches (0, 1 or 2).
+  function strains(at, genes, touch) {
+    const out = {};
+    for (const a of ARCH_IDS) {
+      const has = (id) => at[id] && archOf(at[id]).includes(a);
+      const seen = new Set();
+      let best = 0;
+      for (const start of SOCKET_IDS) {
+        if (!has(start) || seen.has(start)) continue;
+        const group = [start];
+        seen.add(start);
+        for (let k = 0; k < group.length; k++) for (const n of touch[group[k]]) if (has(n) && !seen.has(n)) { seen.add(n); group.push(n); }
+        const size = group.length + (group.includes('core') ? genes.filter((g) => archOf(g).includes(a)).length : 0);
+        best = Math.max(best, size);
+      }
+      out[a] = { size: best, tier: STRAIN_AT.filter((n) => best >= n).length };
+    }
+    return out;
+  }
+  const TIER = (c, a) => (c.strain && c.strain[a] ? c.strain[a].tier : 0);
 
   // sel: { socketId: partId }. Empty sockets are allowed; parts that do not fit, or that sit in
   // a socket the stage has not opened yet, are ignored. opts:
@@ -369,20 +566,30 @@
       ...(at[id] ? rulesAt(at[id], id) : []),
       ...(id === 'core' ? genes.flatMap((g) => rulesAt(g, 'core')) : []),
     ]);
-    const by = { sec: [], attack: [], hit: [], hurt: [] };
+    const by = { sec: [], attack: [], hit: [], hurt: [], sever: [], regrow: [] };
     for (const r of rules) by[r.on].push(r);
     const cleanSel = Object.fromEntries(SOCKET_IDS.filter((id) => at[id]).map((id) => [id, at[id].id]));
-    const c = { sel: cleanSel, at, parts, genes, stats, rules, by, aim, stage, apex: apexAt, kin, touch, quirk, habitat, weather, capBonus };
+    const strain = strains(at, genes, touch);
+    const armorBonus = Math.round(STRAIN_POWER.bulwark * [0, 2, 3][strain.bulwark.tier]);
+    stats.armor += armorBonus;
+    // Focus pays: a strain of 3 gives 1 share of extra health, a full strain of 5 gives 3.
+    const shares = ARCH_IDS.reduce((n, a) => n + [0, 1, 3][strain[a].tier], 0);
+    stats.hp = Math.round(stats.hp * (1 + STRAIN_POWER.health * shares));
+    const c = { sel: cleanSel, at, parts, genes, stats, rules, by, aim, stage, apex: apexAt, kin, touch, quirk, habitat, weather, capBonus, strain, armorBonus };
     // Everything needed to build it again somewhere else (see rebuild).
     c.opts = { aim, stage, apex: apexAt, genes: genes.map((g) => g.id), levels, quirk, habitat, weather };
     c.spill = SPILL_DMG * (hab.spill || 1); // damage per point that does not fit
     // How much each socket holds. Bladder: a Sea part's socket holds more.
     c.cap = Object.fromEntries(SOCKET_IDS.map((id) => [id, stats.cap * (kin[id].includes('Sea') ? BLADDER : 1)]));
+    // Storm strain: room for more Charge in every socket.
+    c.chargeRoom = Math.round(STRAIN_POWER.storm * [0, 2, 4][strain.storm.tier]);
     c.flow = metabolism(c);
     c.chains = RES_IDS.filter((res) => c.flow[res].links.length).length;
     // Part health of each attached outer part. The core cannot be severed.
     const limbBonus = (quirk === 'hide' ? HIDE : 0) + (hab.limb || 0);
-    c.limb = Object.fromEntries(OUTER.filter((id) => at[id]).map((id) => [id, LIMB_HP + limbBonus + (at[id].stats.hp || 0)]));
+    // Elephant Legs and the like: more part health for every other outer part.
+    const aura = (id) => OUTER.reduce((n, s) => n + (s !== id && at[s] && at[s].pas ? at[s].pas.limbAura || 0 : 0), 0);
+    c.limb = Object.fromEntries(OUTER.filter((id) => at[id]).map((id) => [id, LIMB_HP + limbBonus + (at[id].stats.hp || 0) + aura(id)]));
     // How many feeds each outer socket takes part in, as maker or eater.
     c.worth = Object.fromEntries(OUTER.map((id) => [id, RES_IDS.reduce((n, res) =>
       n + c.flow[res].links.filter((l) => l.from.at === id || l.to.at === id).length, 0)]));
@@ -401,6 +608,7 @@
   }
 
   const DT = 0.05;
+  const BLEED_MAX = 20; // Bleed stacks a fighter can carry
   const FATIGUE_AT = 25; // seconds; after this both fighters take growing damage so fights end
   const MAX_TIME = 60;
   const emptyStore = () => Object.fromEntries(SOCKET_IDS.map((id) => [id, { blood: 0, toxin: 0, charge: 0 }]));
@@ -412,7 +620,8 @@
   function simulate(ca, cb, seed, record, start) {
     const rnd = mulberry32(seed || 1);
     const mk = (c) => ({
-      c, s: c.stats, by: { sec: c.by.sec, attack: c.by.attack, hit: c.by.hit, hurt: c.by.hurt }, parts: c.parts,
+      c, s: c.stats, by: { sec: c.by.sec, attack: c.by.attack, hit: c.by.hit, hurt: c.by.hurt, sever: c.by.sever, regrow: c.by.regrow }, parts: c.parts,
+      bleed: 0, nextCrit: false, touched: 0,
       gone: new Set(), regrow: [], // severed sockets, and Cold-blood parts on their way back
       limb: { ...c.limb }, hp: c.stats.hp, max: c.stats.hp, progress: 0, stun: 0, haste: 0,
       store: { ...emptyStore(), ...(c.quirk === 'yolk' ? { core: { blood: YOLK, toxin: YOLK, charge: YOLK } } : {}) },
@@ -431,22 +640,37 @@
     };
 
     const hurt = (i, dmg) => { f[i].hp -= dmg; };
-    const heal = (i, amount) => { f[i].hp = Math.min(f[i].max, f[i].hp + amount); };
+    // Passive signatures still at work: the summed value of `key` over attached parts and genes.
+    const pas = (x, key) => x.parts.reduce((n, p) => n + (p.pas && p.pas[key] ? (typeof p.pas[key] === 'number' ? p.pas[key] : 1) : 0), 0);
+    // Rot: an enemy with a rotting part cuts your healing by a third while your core holds Toxin.
+    // Every heal also stops two Bleed stacks.
+    const heal = (i, amount) => {
+      const x = f[i];
+      amount = Math.round(amount * SP('endure', [0, 0.3, 0.6], TIER(x.c, 'endure')));
+      if (pas(f[1 - i], 'rot') && x.store.core.toxin > 0) amount = Math.ceil(amount * 2 / 3);
+      x.hp = Math.min(x.max, x.hp + amount);
+      x.bleed = Math.max(0, x.bleed - 2);
+    };
     const spilled = [0, 0];
     // The kingdom trait of the part in a socket, while it is still attached.
     const NONE = [];
     const kin = (x, socket, kind) => (x.gone.has(socket) ? NONE : x.c.kin[socket]).includes(kind);
     const addRes = (i, socket, res, n) => {
       const x = f[i], st = x.store[socket];
-      const cap = x.s.cap * (kin(x, socket, 'Sea') ? BLADDER : 1);
+      const cap = x.s.cap * (kin(x, socket, 'Sea') ? BLADDER : 1) + (res === 'charge' ? x.c.chargeRoom : 0);
       st[res] += n;
       const over = st[res] - cap;
       if (over <= 0) return 0;
       st[res] = cap;
       if (kin(x, socket, 'Machine')) return over; // Vents: overflow is lost harmlessly
-      hurt(i, over * x.c.spill);
-      spilled[i] += over * x.c.spill;
-      log({ type: 'spill', who: i, socket, res, dmg: over * x.c.spill });
+      // Skunk: the overflow sprays into the enemy's core instead.
+      const host = x.gone.has(socket) ? null : x.c.at[socket];
+      if (host && host.pas && host.pas.spillToEnemy) { addRes(1 - i, 'core', res, over); return over; }
+      // Venom strain: Toxin the enemy spills hurts it more.
+      const dmg = Math.round(over * x.c.spill * (res === 'toxin' ? SP('venom', [0, 0.25, 0.5], TIER(f[1 - i].c, 'venom')) : 1));
+      hurt(i, dmg);
+      spilled[i] += dmg;
+      log({ type: 'spill', who: i, socket, res, dmg });
       return over;
     };
     // Per fighter: how much each making rule made, and how much was eaten out of each socket.
@@ -489,7 +713,13 @@
     };
     // Effects that work the same on every trigger.
     const apply = (i, r) => {
-      if (r.make) { made(i, r, r.make[1]); addRes(i, r.at, r.make[0], r.make[1]); }
+      if (r.make) {
+        const n = r.make[1] * (r.part.pas && r.part.pas.rage && f[i].hp < f[i].max / 2 ? 2 : 1);
+        made(i, r, n);
+        addRes(i, r.at, r.make[0], n);
+      }
+      if (r.bleed) f[1 - i].bleed = Math.min(BLEED_MAX, f[1 - i].bleed + r.bleed);
+      if (r.lash) { hurt(1 - i, r.lash); log({ type: 'reflect', who: 1 - i, dmg: r.lash }); }
       if (r.inject) addRes(1 - i, 'core', r.inject[0], r.inject[1]);
       if (r.drain) {
         const [res, n] = r.drain, theirs = f[1 - i].store;
@@ -508,7 +738,10 @@
       const a = f[i], d = f[1 - i];
       const left = OUTER.filter((s) => d.limb[s] > 0);
       if (a.c.aim === 'random') return left.length ? left[Math.floor(rnd() * left.length)] : null;
-      return left.includes(a.c.aim) ? a.c.aim : mostLinked(d.c, left);
+      if (left.includes(a.c.aim)) return a.c.aim;
+      // Lure: with no aim of its own, the hit goes to a part with a lure.
+      const lure = left.find((s) => d.c.at[s].pas && d.c.at[s].pas.lure);
+      return lure || mostLinked(d.c, left);
     };
     const severed = [[], []];
     // After a part is lost or grows back: what still works, and the stats that go with it (health stays).
@@ -517,22 +750,30 @@
       x.parts = x.c.parts.filter((p) => !lost.has(p));
       x.s = { ...statsOf(x.parts), hp: x.max };
       x.s.cap += x.c.capBonus;
+      x.s.armor += x.c.armorBonus;
       for (const k in x.by) x.by[k] = x.c.by[k].filter((r) => !x.gone.has(r.at));
     };
     const wound = (i, socket, dmg) => {
       const x = f[i];
+      if (x.limb[socket] <= 0) return;
       if (kin(x, socket, 'Bug')) dmg = Math.ceil(dmg * SHELL); // Shell
       x.limb[socket] -= dmg;
       if (x.limb[socket] > 0) return;
       // Severed: the part stops working, drops what it held and takes its bonuses with it.
-      const regrows = kin(x, socket, 'Cold-blood');
+      // Silk: parts cut off by a spinner never grow back.
+      const part = x.c.at[socket];
+      const regrows = (kin(x, socket, 'Cold-blood') || !!(part.pas && part.pas.regrows)) && !pas(f[1 - i], 'silk');
+      // Discharge: what the part held hits the enemy as it comes off.
+      const zap = part.pas && part.pas.discharge ? x.store[socket].charge * part.pas.discharge : 0;
       x.limb[socket] = 0;
       x.gone.add(socket);
       refresh(x);
       x.store[socket] = { blood: 0, toxin: 0, charge: 0 };
       severed[i].push(socket);
       if (regrows) x.regrow.push({ socket, at: t + REGROW });
-      log({ type: 'sever', who: i, socket, part: x.c.at[socket].name, regrows });
+      log({ type: 'sever', who: i, socket, part: part.name, regrows });
+      if (zap > 0) { hurt(1 - i, zap); log({ type: 'reflect', who: 1 - i, dmg: zap }); }
+      for (const r of f[1 - i].by.sever) if (due(1 - i, r) && pay(1 - i, r)) apply(1 - i, r);
     };
     // Regrowth: a severed Cold-blood part is back, at full part health, once its time is up.
     const regrow = (i) => {
@@ -543,6 +784,7 @@
         x.limb[g.socket] = x.c.limb[g.socket];
         refresh(x);
         log({ type: 'regrow', who: i, socket: g.socket, part: x.c.at[g.socket].name });
+        for (const r of x.by.regrow) if (due(i, r) && pay(i, r)) apply(i, r);
       }
     };
 
@@ -553,14 +795,22 @@
       for (const r of a.by.attack) {
         if (!due(i, r) || !pay(i, r)) continue;
         paid.push(r);
-        bonus += r.dmg || 0;
-        pierce += r.pierce || 0;
+        bonus += (r.dmg || 0) + (r.perBleed ? Math.min(r.perBleedMax || 99, r.perBleed * d.bleed) : 0);
+        pierce += (r.pierce || 0) + (r.perToxin ? Math.floor(r.perToxin * d.store.core.toxin) : 0);
         stun = Math.max(stun, r.stun || 0);
       }
-      if (rnd() * 100 < d.s.dodge) { log({ type: 'miss', who: i }); return; }
+      // Venom stun: hits on an enemy whose core is brimming with Toxin.
+      const vs = pas(a, 'venomStun');
+      if (vs && d.store.core.toxin >= d.c.cap.core) stun = Math.max(stun, vs);
+      if (rnd() * 100 < d.s.dodge) {
+        if (pas(d, 'dodgeCrit')) d.nextCrit = true;
+        log({ type: 'miss', who: i });
+        return;
+      }
 
       let dmg = a.s.atk + bonus;
-      const crit = rnd() * 100 < a.s.crit;
+      const crit = rnd() * 100 < a.s.crit || a.nextCrit;
+      a.nextCrit = false;
       if (crit) dmg *= 2;
       // Armor is flat, so it punishes many small hits, but a hit always does a quarter of its damage.
       dmg = Math.round(Math.max(dmg * 0.25, dmg - d.s.armor)) + pierce;
@@ -573,11 +823,20 @@
       if (at) wound(1 - i, at, Math.round(dmg * (1 + REND * SOCKET_IDS.filter((s) => kin(a, s, 'Beast')).length)));
       for (const r of paid) apply(i, r);
       for (const r of a.by.hit) if (due(i, r) && pay(i, r)) apply(i, r);
+      const hb = pas(a, 'hasteBleed');
+      if (hb && a.haste > 0) d.bleed = Math.min(BLEED_MAX, d.bleed + hb);
+      // Toad skin: every second hit on it leaves Toxin in the attacker's core.
+      const ht = pas(d, 'hurtToxin');
+      if (ht && ++d.touched % 2 === 0) addRes(i, 'core', 'toxin', ht);
+      // When-attacked rules (all but guards, which already fired): damage back, and the rest.
       for (const r of d.by.hurt) {
-        if (!r.reflect || !due(1 - i, r) || !pay(1 - i, r)) continue;
-        hurt(i, r.reflect);
-        log({ type: 'reflect', who: i, dmg: r.reflect });
+        if (r.guard || !due(1 - i, r) || !pay(1 - i, r)) continue;
+        if (r.reflect) { hurt(i, r.reflect); log({ type: 'reflect', who: i, dmg: r.reflect }); }
+        apply(1 - i, r);
       }
+      // Thorns: an armoured shell hurts whoever strikes it.
+      const th = pas(d, 'thorns') ? Math.floor(d.s.armor / 2) : 0;
+      if (th > 0) { hurt(i, th); log({ type: 'reflect', who: i, dmg: th }); }
     };
 
     (start || []).forEach((st, i) => {
@@ -589,7 +848,7 @@
         x.limb[s] = Math.min(x.c.limb[s], Math.max(0, st.limb[s]));
         if (x.limb[s] > 0) continue;
         x.gone.add(s);
-        if (x.c.kin[s].includes('Cold-blood')) x.regrow.push({ socket: s, at: REGROW });
+        if (x.c.kin[s].includes('Cold-blood') || (x.c.at[s].pas && x.c.at[s].pas.regrows)) x.regrow.push({ socket: s, at: REGROW });
       }
       if (x.gone.size) refresh(x);
     });
@@ -602,7 +861,7 @@
       for (let i = 0; i < 2; i++) {
         const a = f[i];
         if (a.stun > 0) { a.stun -= DT; continue; }
-        a.progress += DT * a.s.spd * (1 + a.haste / 100);
+        a.progress += DT * a.s.spd * (1 + a.haste / 100) * SP('swarm', [0, 0.1, 0.25], TIER(a.c, 'swarm')) * (1 - pas(f[1 - i], 'slow') / 100);
         if (a.progress >= 1) { a.progress -= 1; ready.push(i); }
       }
       if (ready.length === 2 && rnd() < 0.5) ready.reverse();
@@ -617,6 +876,12 @@
           // eaters until the next second, and per-second eaters take what is left.
           for (const r of f[i].by.sec) if (r.eat && due(i, r) && pay(i, r)) apply(i, r);
           for (const r of f[i].by.sec) if (!r.eat && due(i, r)) apply(i, r);
+          // Bleed, then Shock: Charge sitting in your core hurts while the enemy has a shocker.
+          // Thick hide: armor holds back Bleed, a stack per point.
+          const bl = Math.round((f[i].bleed - f[i].s.armor) * SP('bleed', [0, 0.5, 1], TIER(f[1 - i].c, 'bleed')));
+          if (bl > 0) { hurt(i, bl); log({ type: 'bleed', who: i, dmg: bl }); }
+          const sh = Math.round(pas(f[1 - i], 'shock') * f[i].store.core.charge * SP('storm', [0, 0.25, 0.5], TIER(f[1 - i].c, 'storm')));
+          if (sh > 0) { hurt(i, sh); log({ type: 'shock', who: i, dmg: sh }); }
           if (t >= FATIGUE_AT) {
             const dmg = Math.round((t - FATIGUE_AT + 1) * 2);
             hurt(i, dmg);
@@ -654,7 +919,7 @@
       }
       // A maker: what was eaten out of its socket, as a share of what it made there.
       const out = rules.reduce((a, r) => a + (output[i].get(r) || 0), 0);
-      const used = [...new Set(rules.map((r) => r.make[0]))].reduce((a, res) => a + eaten[i][s][res], 0);
+      const used = [...new Set(rules.filter((r) => r.make).map((r) => r.make[0]))].reduce((a, res) => a + eaten[i][s][res], 0);
       return out > 0 && Math.min(out, used) / out >= GROW_AT;
     })));
     const out = f.map((x) => [...x.gone].filter((s) => !x.regrow.some((g) => g.socket === s)));
@@ -776,7 +1041,8 @@
   // growth: how much its working parts have grown.
   const LADDERS = {
     free: [0.25, 0.4, 0.5, 0.6, 0.7, 0.78, 0.85, 0.91, 0.96, 1].map((q) => [6, q, 3]),
-    draft: [[2, 0.2, 0, 0], [3, 0.45, 0, 0], [3, 0.85, 1, 0], [4, 0.8, 1, 1], [5, 0.75, 1, 1], [5, 0.8, 2, 2], [6, 0.65, 2, 2], [6, 0.8, 2, 3], [6, 0.85, 3, 4], [6, 0.92, 3, 5]],
+    // q calibrated by tools/ladder.js: a sensible newcomer wins about 70% of night 1, falling to 27% by night 10.
+    draft: [[2, 0.15, 0, 0], [3, 0.45, 0, 0], [3, 0.45, 1, 0], [4, 0.3, 1, 1], [5, 0.55, 1, 1], [5, 0.65, 2, 2], [6, 0.75, 2, 2], [6, 0.65, 2, 3], [6, 0.8, 3, 4], [6, 0.75, 3, 5]],
   };
   function makeLadder(spec, seed) {
     const rnd = mulberry32(seed);
@@ -866,6 +1132,9 @@
   // Surprises: a drawn place is one this often. A wandering elder, near or further out (where
   // elders are never found), or a golden carcass: keep 2 parts, both already grown.
   const SURPRISE = 0.06;
+  // The map's shape: how often a day has 4 layers (else 3), a middle layer is a narrow pass of
+  // one place, and a path skips a layer.
+  const LAYERS4 = 0.45, NARROW = 0.15, SHORTCUT = 0.3;
   // The day's map: places at three distances from the den, joined by paths. Every step along a
   // path costs one move. Built from the seed, the day, the life stage, the habitat and the day's
   // event, never from what the player owns. growth: how grown the night's rival is. parts: how
@@ -903,19 +1172,39 @@
       if (rnd() >= SURPRISE) return { what };
       return col < 2 && rnd() < 0.5 ? { what: 'elder', surprise: 'wanderer' } : { what: 'carcass', surprise: 'golden' };
     };
-    const sure = land.size.map((n, col) => (col === 0 ? ['prey', 'prey'] : col === 2 ? ['elder', 'rival'] : []).map((what) => ({ what })));
+    // The shape changes every day: 3 or 4 layers out from the den, each with its own number of
+    // places (now and then a narrow pass of one), scattered rather than in a grid. Every layer
+    // has a band (near, further out, far) that decides what it tends to hold.
+    const layers = rnd() < LAYERS4 ? 4 : 3;
+    const bandOf = (col) => Math.round((col * 2) / (layers - 1));
+    const sizes = Array.from({ length: layers }, (_, col) => {
+      const base = land.size[bandOf(col)];
+      if (col > 0 && col < layers - 1 && rnd() < NARROW) return 1;
+      return Math.max(2, Math.min(4, base + Math.floor(rnd() * 3) - 1));
+    });
+    // Always more places than a day can cover, so choosing where to go matters.
+    while (sizes.reduce((a, b) => a + b, 0) <= MOVES + 2) {
+      const i = sizes.reduce((best, n, k) => (n < sizes[best] ? k : best), 0);
+      sizes[i] = Math.max(2, sizes[i] + 1);
+    }
+    const sure = sizes.map((n, col) => (col === 0 ? ['prey', 'prey'] : col === layers - 1 ? ['elder', 'rival'] : []).map((what) => ({ what })));
     sure.flat().forEach((x) => (count[x.what] = (count[x.what] || 0) + 1)); // counted before anything is drawn
-    const plan = land.size.map((n, col) => {
+    const plan = sizes.map((n, col) => {
       const list = [...sure[col]];
-      while (list.length < n) { const x = draw(col); count[x.what] = (count[x.what] || 0) + 1; list.push(x); }
+      while (list.length < n) { const x = draw(bandOf(col)); count[x.what] = (count[x.what] || 0) + 1; list.push(x); }
       return shuffle(list, rnd);
     });
     const KIND = { prey: 'prey', grown: 'prey', pack2: 'pack', pack3: 'pack' };
-    const cols = plan.map((list, col) => list.map(({ what, surprise }, row, all) => ({
-      id: `p${col}${row}`, kind: KIND[what] || what, col, row,
-      x: 0.28 + col * 0.285 + (rnd() - 0.5) * 0.06, y: (row + 1) / (all.length + 1) + (rnd() - 0.5) * 0.08,
-      links: [], ...(surprise ? { surprise } : {}), ...fill[what](),
-    })));
+    const span = 0.68 / (layers - 1), tilt = (rnd() - 0.5) * 0.2;
+    const cols = plan.map((list, col) => {
+      const lift = (rnd() - 0.5) * 0.12 + tilt * (col / (layers - 1) - 0.5);
+      return list.map(({ what, surprise }, row, all) => ({
+        id: `p${col}${row}`, kind: KIND[what] || what, col, band: bandOf(col), row,
+        x: 0.22 + col * span + (rnd() - 0.5) * span * 0.25,
+        y: Math.min(0.94, Math.max(0.06, (row + 1) / (all.length + 1) + lift + (rnd() - 0.5) * (0.5 / (all.length + 1)))),
+        links: [], ...(surprise ? { surprise } : {}), ...fill[what](),
+      }));
+    });
     const link = (a, b) => { if (!a.links.includes(b.id)) { a.links.push(b.id); b.links.push(a.id); } };
     const near = (row, from, to) => Math.round((to.length - 1) * (from.length > 1 ? row / (from.length - 1) : 0.5));
     for (let c = 0; c + 1 < cols.length; c++) {
@@ -930,7 +1219,9 @@
       for (const q of to) if (!q.links.some((id) => id[1] === String(c))) link(from[near(q.row, to, from)], q);
     }
     for (const col of cols) for (let r = 0; r + 1 < col.length; r++) if (rnd() < land.links) link(col[r], col[r + 1]);
-    return { den: cols[0].map((p) => p.id), places: cols.flat().map(({ row, ...p }) => p) };
+    // Now and then a long path that skips a layer: a quicker way out, past what lies between.
+    for (let c = 0; c + 2 < cols.length; c++) if (rnd() < SHORTCUT) link(cols[c][Math.floor(rnd() * cols[c].length)], cols[c + 2][Math.floor(rnd() * cols[c + 2].length)]);
+    return { den: cols[0].map((p) => p.id), places: cols.flat().map(({ row, ...p }) => p), layers };
   }
   // One hunt: your creature against each member of the pack in turn, with no rest between, so
   // health and part health carry over. from: your part health on the way in ({ socket: 0 } for a
@@ -1085,7 +1376,8 @@
     hashSeed, stream, dailySeed, seedText, parseSeed, SAVE_VERSION, MIGRATIONS, readSave, saveSlot, loadSlot, clearSlot,
     SOCKETS, SOCKET_IDS, OUTER, TOUCH, LIMBS, fits, naturalSel, STAGES, ADULT, KINGDOMS, TRAITS_OFF, RES, RES_IDS, PARTS, PART_BY_ID, SPILL_DMG, LIMB_HP,
     describe, ruleText, metabolism, build, geneForm, grown, levelOf, LEVEL_AT, GROW_AT, simulate, autoAim, shuffle, randomSel, randomGenes, arrangedBuild, winRate,
-    mulberry32, LADDERS, makeLadder, draftOffer, MOVES, LANDS, landOf, habitatMap, EVENTS, EVENT_BY_ID, dayEvent, weighted, SURPRISE, boosted, wildBuild, hunt, REGROW,
+    mulberry32, LADDERS, makeLadder, draftOffer, MOVES, LANDS, landOf, habitatMap, EVENTS, EVENT_BY_ID, dayEvent, weighted, SURPRISE, LAYERS4, NARROW, SHORTCUT, boosted, wildBuild, hunt, REGROW,
     splice, canSplice, QUIRKS, QUIRK_BY_ID, geneSlots, eggOffer, HABITATS, HABITAT_BY_ID, habitatOffer, settled, rebuild,
+    pasText, PAS_TEXT, BLEED_MAX, layoutScore, limbSwap, ARCHETYPES, ARCH_IDS, STRAIN_AT, STRAIN_POWER, strains, archOf,
   };
 });

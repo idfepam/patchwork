@@ -34,9 +34,30 @@ const SVG := {
 }
 
 static var _cache := {}
+static var _cut: Dictionary = {}
+static var _cut_read := false
+
+
+## The icons cut from the approved icon sheet (tools/cut_ui.py): name -> { mono }.
+static func cut() -> Dictionary:
+	if not _cut_read:
+		_cut_read = true
+		var f := FileAccess.open("res://art/ui/icons.json", FileAccess.READ)
+		if f != null:
+			_cut = JSON.parse_string(f.get_as_text())
+	return _cut
+
+
+## True when an icon keeps its own colours (the game must not tint it).
+static func coloured(icon: String) -> bool:
+	return cut().has(icon) and not cut()[icon].mono
 
 
 static func texture(icon: String, px: int = 24) -> Texture2D:
+	if cut().has(icon):
+		if not _cache.has(icon):
+			_cache[icon] = load("res://art/ui/icons/%s.png" % icon)
+		return _cache[icon]
 	var key := "%s|%d" % [icon, px]
 	if not _cache.has(key):
 		var img := Image.new()
@@ -47,13 +68,21 @@ static func texture(icon: String, px: int = 24) -> Texture2D:
 	return _cache[key]
 
 
+## The colour to draw an icon with: its tint, or for an icon with colours of its own, white
+## (dimmed when the tint asked for is a dark one, as for a spent move).
+static func tint(icon: String, color: Color) -> Color:
+	if not coloured(icon):
+		return color
+	return Color.WHITE if color.v > 0.5 else Color(0.3, 0.32, 0.4)
+
+
 static func rect(icon: String, px: int = 24, color: Color = Color.WHITE) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = texture(icon, px)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2(px, px)
-	t.modulate = color
+	t.modulate = tint(icon, color)
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER

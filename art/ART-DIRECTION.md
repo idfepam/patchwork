@@ -4,6 +4,9 @@ Status: **proposed, not yet approved.** Sections marked DONE describe what the g
 code already does. Sections marked TO DO are rules no part follows yet. Nothing here is final
 until the owner has looked at the art sheet (`index.html?sheet`) and said yes.
 
+Update 2026-12-12: every outer part now has a drawing to this brief: the first four in `art/figma-export/redraw-1/`, the other 23 in `art/figma-export/redraw-2/` (four batches, also on their own boards in the Figma file). All are proposals until the owner approves them. The game checks them on every body with `godot --path godot -- --screen=studio`.
+
+
 ## Game frame
 
 - Player fantasy: you grow one animal out of parts that were never meant to share a body, and

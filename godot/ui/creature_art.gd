@@ -37,6 +37,9 @@ static func texture(inner: String, box: Rect2 = Rect2(), raster: float = RASTER)
 	if err != OK:
 		push_error("Could not draw a creature piece: %s" % inner.left(80))
 		img = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	# Spread each shape's colour into the clear pixels round it, so a smoothed edge fades to that
+	# colour and not to black: without this, every flap of skin showed a thin dark seam.
+	img.fix_alpha_edges()
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex

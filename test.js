@@ -144,7 +144,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${nam
     // Steps from the den to each place.
     const dist = Object.fromEntries(m.den.map((id) => [id, 1]));
     for (let q = [...m.den]; q.length;) { const id = q.shift(); for (const l of by[id].links) if (!(l in dist)) { dist[l] = dist[id] + 1; q.push(l); } }
-    if (m.places.some((p) => !(dist[p.id] <= 3))) fail('a place is more than three steps from the den');
+    if (m.places.some((p) => !(dist[p.id] <= G.MOVES))) fail('a place further from the den than a day\'s moves');
     if (m.places.length <= G.MOVES + 2) fail('few enough places to see nearly all of them in one day');
     if (m.places.some((p) => p.links.some((l) => !by[l] || !by[l].links.includes(p.id) || l === p.id))) fail('a path that does not lead both ways');
     if (m.places.some((p) => !(p.x > 0.15 && p.x < 0.95 && p.y > 0.05 && p.y < 0.95))) fail('a place drawn off the map');
@@ -163,7 +163,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${nam
     const young = m.den.map((id) => by[id]).filter((p) => p.kind === 'prey').map((p) => Object.keys(p.pack[0].sel).filter((x) => x !== 'core'));
     if (young.length < 2 || new Set(young.flat()).size < 2) fail('the prey by the den all carry the same kind of part');
   }
-  check('every map passes: all places within three steps, paths both ways, creatures whole, more places than a day can cover', bad.length === 0, `${maps} maps, ${distinct.size} distinct, ${[...sizes].sort().join(' or ')} places, ${bad.length} rejected${bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''}`);
+  check('every map passes: every place within a day\'s moves, paths both ways, creatures whole, more places than a day can cover', bad.length === 0, `${maps} maps, ${distinct.size} distinct, ${[...sizes].sort().join(' or ')} places, ${bad.length} rejected${bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''}`);
   check('nearly every seed gives its own map', distinct.size >= maps * 0.99, `${distinct.size} of ${maps}`);
   // The mix of places changes from day to day; the habitat only leans it.
   const mixes = new Set(), surprised = { wanderer: 0, golden: 0 };
@@ -176,7 +176,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${nam
     for (const p of m.places) if (p.surprise) surprised[p.surprise]++;
     const n = (k) => m.places.filter((p) => p.kind === k).length;
     if (n('rest') > 2 || n('rival') > 2 || n('elder') > 3) over++;
-    if (m.places.some((p) => p.surprise === 'wanderer' && (p.kind !== 'elder' || p.col > 1))) over++;
+    if (m.places.some((p) => p.surprise === 'wanderer' && (p.kind !== 'elder' || p.band > 1))) over++;
   }
   check('the mix of places changes from day to day', mixes.size >= 20, `${mixes.size} different mixes in 300 Storm Reef days`);
   check('the habitat leans the mix', carcasses[1] > carcasses[0] * 1.2, `carcasses: Tar Pits ${carcasses[1]}, Storm Reef ${carcasses[0]}`);

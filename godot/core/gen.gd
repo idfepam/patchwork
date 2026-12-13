@@ -294,35 +294,62 @@ static func habitat_map(rnd: Rng, args: Dictionary) -> Dictionary:
 			return {"what": "elder", "surprise": "wanderer"}
 		return {"what": "carcass", "surprise": "golden"}
 
+	# The shape changes every day: 3 or 4 layers out from the den, each with its own number of
+	# places (now and then a narrow pass of one), scattered rather than in a grid. Every layer has
+	# a band (near, further out, far) that decides what it tends to hold.
+	var layers: int = 4 if rnd.f() < D.layers4 else 3
+	var band_of := func(col: int) -> int: return int(Rules.jsround(float(col * 2) / float(layers - 1)))
+	var sizes: Array = []
+	for col in layers:
+		var base: int = int(land.size[band_of.call(col)])
+		if col > 0 and col < layers - 1 and rnd.f() < D.narrow:
+			sizes.append(1)
+			continue
+		sizes.append(maxi(2, mini(4, base + int(floor(rnd.f() * 3.0)) - 1)))
+	# Always more places than a day can cover, so choosing where to go matters.
+	while true:
+		var total := 0
+		for n: int in sizes:
+			total += n
+		if total > int(D.moves) + 2:
+			break
+		var i := 0
+		for k in sizes.size():
+			if sizes[k] < sizes[i]:
+				i = k
+		sizes[i] = maxi(2, sizes[i] + 1)
 	var sure: Array = []
-	for col in land.size.size():
+	for col in layers:
 		var list: Array = []
 		if col == 0:
 			list = [{"what": "prey"}, {"what": "prey"}]
-		elif col == 2:
+		elif col == layers - 1:
 			list = [{"what": "elder"}, {"what": "rival"}]
 		sure.append(list)
 		for x: Dictionary in list:
 			count[x.what] = count.get(x.what, 0) + 1
 	var plan: Array = []
-	for col in land.size.size():
+	for col in layers:
 		var list: Array = sure[col].duplicate()
-		while list.size() < int(land.size[col]):
-			var x: Dictionary = draw.call(col)
+		while list.size() < int(sizes[col]):
+			var x: Dictionary = draw.call(band_of.call(col))
 			count[x.what] = count.get(x.what, 0) + 1
 			list.append(x)
 		plan.append(Rng.shuffle(list, rnd))
 
 	const KIND := {"prey": "prey", "grown": "prey", "pack2": "pack", "pack3": "pack"}
+	var span: float = 0.68 / float(layers - 1)
+	var tilt: float = (rnd.f() - 0.5) * 0.2
 	var cols: Array = []
 	for col in plan.size():
 		var list: Array = plan[col]
 		var places: Array = []
+		var lift: float = (rnd.f() - 0.5) * 0.12 + tilt * (float(col) / float(layers - 1) - 0.5)
 		for row in list.size():
 			var what: String = list[row].what
-			var x: float = 0.28 + col * 0.285 + (rnd.f() - 0.5) * 0.06
-			var y: float = float(row + 1) / float(list.size() + 1) + (rnd.f() - 0.5) * 0.08
-			var p := {"id": "p%d%d" % [col, row], "kind": KIND.get(what, what), "what": what, "col": col, "row": row, "x": x, "y": y, "links": []}
+			var x: float = 0.22 + col * span + (rnd.f() - 0.5) * span * 0.25
+			var y: float = minf(0.94, maxf(0.06, float(row + 1) / float(list.size() + 1) + lift + (rnd.f() - 0.5) * (0.5 / float(list.size() + 1))))
+			var p := {"id": "p%d%d" % [col, row], "kind": KIND.get(what, what), "what": what, "col": col, "band": band_of.call(col), "row": row, "x": x, "y": y, "links": []}
 			if list[row].has("surprise"):
 				p["surprise"] = list[row].surprise
 			p.merge(fill.call(what))
@@ -352,7 +379,13 @@ static func habitat_map(rnd: Rng, args: Dictionary) -> Dictionary:
 		for r in col.size() - 1:
 			if rnd.f() < land.links:
 				link.call(col[r], col[r + 1])
+	# Now and then a long path that skips a layer: a quicker way out, past what lies between.
+	for c in cols.size() - 2:
+		if rnd.f() < D.shortcut:
+			var a: Dictionary = cols[c][int(floor(rnd.f() * cols[c].size()))]
+			var b: Dictionary = cols[c + 2][int(floor(rnd.f() * cols[c + 2].size()))]
+			link.call(a, b)
 	var all: Array = []
 	for col: Array in cols:
 		all.append_array(col)
-	return {"den": cols[0].map(func(p: Dictionary) -> String: return p.id), "places": all}
+	return {"den": cols[0].map(func(p: Dictionary) -> String: return p.id), "places": all, "layers": layers}

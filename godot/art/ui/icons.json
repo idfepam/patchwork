@@ -1,0 +1,173 @@
+{
+ "blood": {
+  "mono": false
+ },
+ "toxin": {
+  "mono": false
+ },
+ "charge": {
+  "mono": false
+ },
+ "Beast": {
+  "mono": true
+ },
+ "Cold-blood": {
+  "mono": true
+ },
+ "Sea": {
+  "mono": true
+ },
+ "Bug": {
+  "mono": true
+ },
+ "Machine": {
+  "mono": true
+ },
+ "Fungus": {
+  "mono": true
+ },
+ "socket_head": {
+  "mono": false
+ },
+ "socket_core": {
+  "mono": false
+ },
+ "socket_front": {
+  "mono": false
+ },
+ "socket_hind": {
+  "mono": false
+ },
+ "socket_tail": {
+  "mono": false
+ },
+ "socket_back": {
+  "mono": false
+ },
+ "den": {
+  "mono": true
+ },
+ "prey": {
+  "mono": true
+ },
+ "pack": {
+  "mono": true
+ },
+ "elder": {
+  "mono": true
+ },
+ "carcass": {
+  "mono": true
+ },
+ "golden": {
+  "mono": false
+ },
+ "rest": {
+  "mono": true
+ },
+ "rival": {
+  "mono": true
+ },
+ "fog": {
+  "mono": true
+ },
+ "heart": {
+  "mono": true
+ },
+ "heart_empty": {
+  "mono": true
+ },
+ "food": {
+  "mono": false
+ },
+ "move": {
+  "mono": true
+ },
+ "sun": {
+  "mono": false
+ },
+ "moon": {
+  "mono": true
+ },
+ "seed": {
+  "mono": false
+ },
+ "mend": {
+  "mono": false
+ },
+ "nurse": {
+  "mono": true
+ },
+ "splice": {
+  "mono": true
+ },
+ "remains": {
+  "mono": true
+ },
+ "trader": {
+  "mono": true
+ },
+ "creature": {
+  "mono": true
+ },
+ "genome": {
+  "mono": true
+ },
+ "hit": {
+  "mono": true
+ },
+ "crit": {
+  "mono": false
+ },
+ "dodge": {
+  "mono": true
+ },
+ "stun": {
+  "mono": false
+ },
+ "spill": {
+  "mono": true
+ },
+ "cut": {
+  "mono": true
+ },
+ "regrow": {
+  "mono": false
+ },
+ "tired": {
+  "mono": true
+ },
+ "wound": {
+  "mono": true
+ },
+ "levelup": {
+  "mono": false
+ },
+ "event_calm": {
+  "mono": true
+ },
+ "event_storm": {
+  "mono": false
+ },
+ "event_bloodmoon": {
+  "mono": false
+ },
+ "event_bloom": {
+  "mono": false
+ },
+ "event_migration": {
+  "mono": true
+ },
+ "event_clear": {
+  "mono": false
+ },
+ "event_moult": {
+  "mono": true
+ },
+ "event_trader": {
+  "mono": false
+ },
+ "event_plenty": {
+  "mono": false
+ }
+}

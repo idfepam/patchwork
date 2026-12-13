@@ -1,7 +1,7 @@
 // Collects the creature art into godot/data/art.json: one SVG fragment per part, drawn in the
 // 260x180 creature frame, plus the four bodies with their cuffs. The game composes and
 // rasterises them at run time (ui/creature_art.gd).
-// Sources, newest wins: art/figma-export/redraw-1 (parts drawn to the art brief),
+// Sources, newest wins: art/figma-export/redraw-2 (the remaining parts, in batches), art/figma-export/redraw-1 (parts drawn to the art brief),
 // art/figma-export/cuff-bodies (bodies with cuffs), art/figma-export/parts (placeholders).
 // Run: node tools/export_art.js
 const fs = require('fs');
@@ -18,7 +18,7 @@ const unwrap = (s) => { const m = s.match(/^<g[^>]*>([\s\S]*)<\/g>$/); return m 
 const parts = {};
 for (const p of G.PARTS) {
   if (p.home === 'core') continue;
-  const redrawn = read('redraw-1', p.id + '.svg'), old = read('parts', p.id + '.svg');
+  const redrawn = read('redraw-2', p.id + '.svg') || read('redraw-1', p.id + '.svg'), old = read('parts', p.id + '.svg');
   const src = redrawn || old;
   if (!src) { console.warn('no art for', p.id); continue; }
   let body = unwrap(inner(src)), limb = false, pin = null;
@@ -31,10 +31,15 @@ for (const p of G.PARTS) {
   parts[p.id] = { svg: noIds(body), limb, pin_y: pin, redrawn: !!redrawn };
 }
 
-const INK = { bear_body: '#3a2417', toad_body: '#2c3d14', dynamo_core: '#2b333d', fungal_trunk: '#5b4a2c' };
-const SKIN = { bear_body: '#8a5a3b', toad_body: '#6f8f3a', dynamo_core: '#7d8a99', fungal_trunk: '#d8c9a8' };
+const INK = { bear_body: '#3a2417', toad_body: '#2c3d14', dynamo_core: '#2b333d', fungal_trunk: '#5b4a2c',
+  armadillo_body: '#3e3226', python_body: '#3b2d17', pitcher_body: '#2c4419',
+  honey_badger_body: '#120f0d', salamander_body: '#0b0b0e', puffer_body: '#4a3713' };
+const SKIN = { bear_body: '#8a5a3b', toad_body: '#6f8f3a', dynamo_core: '#7d8a99', fungal_trunk: '#d8c9a8',
+  armadillo_body: '#a08a6e', python_body: '#b89a5a', pitcher_body: '#6a9a3a',
+  honey_badger_body: '#2e2a28', salamander_body: '#1f1f24', puffer_body: '#d8b45a' };
 const bodies = {};
 for (const id of Object.keys(SKIN)) {
+  if (!read('cuff-bodies', id + '_v2_with_cuffs.svg')) { console.warn('no art for body', id); continue; }
   const src = inner(read('cuff-bodies', id + '_v2_with_cuffs.svg'));
   const m = src.match(/^<g id="[^"]*">([\s\S]*?)<\/g><g id="cuffs">([\s\S]*)<\/g>$/);
   if (!m) throw new Error('body file not as expected: ' + id);

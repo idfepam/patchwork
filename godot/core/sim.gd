@@ -63,8 +63,8 @@ class _Fight:
 			store["core"] = {"blood": D.yolk, "toxin": D.yolk, "charge": D.yolk}
 		return {
 			"c": c, "s": c.stats,
-			"by": {"sec": c.by.sec, "attack": c.by.attack, "hit": c.by.hit, "hurt": c.by.hurt},
-			"parts": c.parts, "gone": {}, "regrow": [],
+			"by": {"sec": c.by.sec, "attack": c.by.attack, "hit": c.by.hit, "hurt": c.by.hurt, "sever": c.by.sever, "regrow": c.by.regrow},
+			"parts": c.parts, "gone": {}, "regrow": [], "bleed": 0.0, "next_crit": false, "touched": 0,
 			"limb": c.limb.duplicate(), "hp": c.stats.hp, "max": c.stats.hp,
 			"progress": 0.0, "stun": 0.0, "haste": 0.0, "store": store,
 		}
@@ -88,10 +88,24 @@ class _Fight:
 	func kin(x: Dictionary, socket: String, kind: String) -> bool:
 		return not x.gone.has(socket) and x.c.kin[socket].has(kind)
 
+	## Passive signatures still at work: the summed value of key over attached parts and genes.
+	func pas(x: Dictionary, key: String) -> float:
+		var n := 0.0
+		for p: Dictionary in x.parts:
+			var v: Variant = p.get("pas", {}).get(key)
+			if v == null or not Rules.truthy(v):
+				continue
+			n += float(v) if (v is float or v is int) else 1.0
+		return n
+
+	## The strength of a strain bonus: 1 + power * steps[tier].
+	func sp(c: Dictionary, a: String, steps: Array) -> float:
+		return 1.0 + float(D.strain_power[a]) * float(steps[int(c.strain[a].tier)])
+
 	func add_res(i: int, socket: String, res: String, n: float) -> float:
 		var x: Dictionary = f[i]
 		var st: Dictionary = x.store[socket]
-		var cap: float = x.s.cap * (D.bladder if kin(x, socket, "Sea") else 1.0)
+		var cap: float = x.s.cap * (D.bladder if kin(x, socket, "Sea") else 1.0) + (x.c.charge_room if res == "charge" else 0.0)
 		st[res] += n
 		var over: float = st[res] - cap
 		if over <= 0:
@@ -99,10 +113,26 @@ class _Fight:
 		st[res] = cap
 		if kin(x, socket, "Machine"):
 			return over  # Vents: overflow is lost harmlessly
-		x.hp -= over * x.c.spill
-		spilled[i] += over * x.c.spill
-		log_event({"type": "spill", "who": i, "socket": socket, "res": res, "dmg": over * x.c.spill})
+		# Skunk: the overflow sprays into the enemy's core instead.
+		if not x.gone.has(socket) and x.c.at.has(socket) and x.c.at[socket].get("pas", {}).get("spillToEnemy") != null:
+			add_res(1 - i, "core", res, over)
+			return over
+		# Venom strain: Toxin the enemy spills hurts it more.
+		var dmg: float = Rules.jsround(over * x.c.spill * (sp(f[1 - i].c, "venom", [0.0, 0.25, 0.5]) if res == "toxin" else 1.0))
+		x.hp -= dmg
+		spilled[i] += dmg
+		log_event({"type": "spill", "who": i, "socket": socket, "res": res, "dmg": dmg})
 		return over
+
+	## Healing: stronger with an Endure strain, cut by the enemy's Rot while your core holds Toxin.
+	## Every heal also stops two Bleed stacks.
+	func heal(i: int, amount: float) -> void:
+		var x: Dictionary = f[i]
+		amount = Rules.jsround(amount * sp(x.c, "endure", [0.0, 0.3, 0.6]))
+		if pas(f[1 - i], "rot") > 0 and x.store.core.toxin > 0:
+			amount = ceil(amount * 2.0 / 3.0)
+		x.hp = minf(x.max, x.hp + amount)
+		x.bleed = maxf(0.0, x.bleed - 2.0)
 
 	func due(i: int, r: Dictionary) -> bool:
 		if not r.has("every"):
@@ -142,9 +172,15 @@ class _Fight:
 	## Effects that work the same on every trigger.
 	func apply(i: int, r: Dictionary) -> void:
 		if r.has("make"):
+			var n: float = r.make[1] * (2.0 if (r.part.get("pas", {}).get("rage") != null and f[i].hp < f[i].max / 2.0) else 1.0)
 			if record:
-				output[i][r.idx] = output[i].get(r.idx, 0.0) + r.make[1]
-			add_res(i, r.at, r.make[0], r.make[1])
+				output[i][r.idx] = output[i].get(r.idx, 0.0) + n
+			add_res(i, r.at, r.make[0], n)
+		if Rules.truthy(r.get("bleed")):
+			f[1 - i].bleed = minf(D.bleed_max, f[1 - i].bleed + r.bleed)
+		if Rules.truthy(r.get("lash")):
+			f[1 - i].hp -= r.lash
+			log_event({"type": "reflect", "who": 1 - i, "dmg": r.lash})
 		if r.has("inject"):
 			add_res(1 - i, "core", r.inject[0], r.inject[1])
 		if r.has("drain"):
@@ -159,7 +195,7 @@ class _Fight:
 			if got != 0:
 				add_res(i, r.at, res, got)
 		if Rules.truthy(r.get("heal")):
-			f[i].hp = minf(f[i].max, f[i].hp + r.heal)
+			heal(i, r.heal)
 		if Rules.truthy(r.get("haste")):
 			f[i].haste += r.haste
 
@@ -170,7 +206,13 @@ class _Fight:
 		var left: Array = Rules.OUTER.filter(func(sk: String) -> bool: return d.limb.get(sk, 0.0) > 0)
 		if a.c.aim == "random":
 			return left[int(floor(rnd.f() * left.size()))] if not left.is_empty() else null
-		return a.c.aim if left.has(a.c.aim) else Rules.most_linked(d.c, left)
+		if left.has(a.c.aim):
+			return a.c.aim
+		# Lure: with no aim of its own, the hit goes to a part with a lure.
+		for sk: String in left:
+			if d.c.at[sk].get("pas", {}).get("lure") != null:
+				return sk
+		return Rules.most_linked(d.c, left)
 
 	## After a part is lost or grows back: what still works, and the stats that go with it.
 	func refresh(x: Dictionary) -> void:
@@ -189,19 +231,26 @@ class _Fight:
 		var s := Rules.stats_of(parts)
 		s["hp"] = x.max
 		s["cap"] += x.c.cap_bonus
+		s["armor"] += x.c.armor_bonus
 		x.s = s
 		for k: String in x.by:
 			x.by[k] = x.c.by[k].filter(func(r: Dictionary) -> bool: return not x.gone.has(r.at))
 
 	func wound(i: int, socket: String, dmg: float) -> void:
 		var x: Dictionary = f[i]
+		if x.limb[socket] <= 0:
+			return
 		if kin(x, socket, "Bug"):
 			dmg = ceil(dmg * D.shell)  # Shell
 		x.limb[socket] -= dmg
 		if x.limb[socket] > 0:
 			return
 		# Severed: the part stops working, drops what it held and takes its bonuses with it.
-		var regrows := kin(x, socket, "Cold-blood")
+		# Silk: parts cut off by a spinner never grow back.
+		var p: Dictionary = x.c.at[socket]
+		var regrows: bool = (kin(x, socket, "Cold-blood") or p.get("pas", {}).get("regrows") != null) and pas(f[1 - i], "silk") == 0
+		# Discharge: what the part held hits the enemy as it comes off.
+		var zap: float = x.store[socket].charge * float(p.pas.discharge) if p.get("pas", {}).get("discharge") != null else 0.0
 		x.limb[socket] = 0.0
 		x.gone[socket] = true
 		refresh(x)
@@ -209,7 +258,13 @@ class _Fight:
 		severed[i].append(socket)
 		if regrows:
 			x.regrow.append({"socket": socket, "at": t + D.regrow})
-		log_event({"type": "sever", "who": i, "socket": socket, "part": x.c.at[socket].name, "regrows": regrows})
+		log_event({"type": "sever", "who": i, "socket": socket, "part": p.name, "regrows": regrows})
+		if zap > 0:
+			f[1 - i].hp -= zap
+			log_event({"type": "reflect", "who": 1 - i, "dmg": zap})
+		for r: Dictionary in f[1 - i].by.sever:
+			if due(1 - i, r) and pay(1 - i, r):
+				apply(1 - i, r)
 
 	## Regrowth: a severed Cold-blood part is back, at full part health, once its time is up.
 	func regrow(i: int) -> void:
@@ -221,6 +276,9 @@ class _Fight:
 			x.limb[g.socket] = x.c.limb[g.socket]
 			refresh(x)
 			log_event({"type": "regrow", "who": i, "socket": g.socket, "part": x.c.at[g.socket].name})
+			for r: Dictionary in x.by.regrow:
+				if due(i, r) and pay(i, r):
+					apply(i, r)
 
 	func dead() -> bool:
 		return f[0].hp <= 0 or f[1].hp <= 0
@@ -236,14 +294,21 @@ class _Fight:
 			if not due(i, r) or not pay(i, r):
 				continue
 			paid.append(r)
-			bonus += r.get("dmg", 0.0)
-			pierce += r.get("pierce", 0.0)
+			bonus += r.get("dmg", 0.0) + (minf(r.get("perBleedMax", 99.0), r.perBleed * d.bleed) if Rules.truthy(r.get("perBleed")) else 0.0)
+			pierce += r.get("pierce", 0.0) + (floor(r.perToxin * d.store.core.toxin) if Rules.truthy(r.get("perToxin")) else 0.0)
 			stun = maxf(stun, r.get("stun", 0.0))
+		# Venom stun: hits on an enemy whose core is brimming with Toxin.
+		var vs := pas(a, "venomStun")
+		if vs > 0 and d.store.core.toxin >= d.c.cap.core:
+			stun = maxf(stun, vs)
 		if rnd.f() * 100.0 < d.s.dodge:
+			if pas(d, "dodgeCrit") > 0:
+				d.next_crit = true
 			log_event({"type": "miss", "who": i})
 			return
 		var dmg: float = a.s.atk + bonus
-		var crit: bool = rnd.f() * 100.0 < a.s.crit
+		var crit: bool = rnd.f() * 100.0 < a.s.crit or a.next_crit
+		a.next_crit = false
 		if crit:
 			dmg *= 2.0
 		# Armor is flat, but a hit always does a quarter of its damage.
@@ -268,11 +333,28 @@ class _Fight:
 		for r: Dictionary in a.by.hit:
 			if due(i, r) and pay(i, r):
 				apply(i, r)
+		var hb := pas(a, "hasteBleed")
+		if hb > 0 and a.haste > 0:
+			d.bleed = minf(D.bleed_max, d.bleed + hb)
+		# Toad skin: every second hit on it leaves Toxin in the attacker's core.
+		var ht := pas(d, "hurtToxin")
+		if ht > 0:
+			d.touched += 1
+			if d.touched % 2 == 0:
+				add_res(i, "core", "toxin", ht)
+		# When-attacked rules (all but guards, which already fired): damage back, and the rest.
 		for r: Dictionary in d.by.hurt:
-			if not Rules.truthy(r.get("reflect")) or not due(1 - i, r) or not pay(1 - i, r):
+			if Rules.truthy(r.get("guard")) or not due(1 - i, r) or not pay(1 - i, r):
 				continue
-			a.hp -= r.reflect
-			log_event({"type": "reflect", "who": i, "dmg": r.reflect})
+			if Rules.truthy(r.get("reflect")):
+				a.hp -= r.reflect
+				log_event({"type": "reflect", "who": i, "dmg": r.reflect})
+			apply(1 - i, r)
+		# Thorns: an armoured shell hurts whoever strikes it.
+		var th: float = floor(d.s.armor / 2.0) if pas(d, "thorns") > 0 else 0.0
+		if th > 0:
+			a.hp -= th
+			log_event({"type": "reflect", "who": i, "dmg": th})
 
 	func run(ca: Dictionary, cb: Dictionary, seed_value: int, rec: bool, start: Array) -> Dictionary:
 		D = Rules.D
@@ -296,7 +378,7 @@ class _Fight:
 				if x.limb[sk] > 0:
 					continue
 				x.gone[sk] = true
-				if x.c.kin[sk].has("Cold-blood"):
+				if x.c.kin[sk].has("Cold-blood") or x.c.at[sk].get("pas", {}).get("regrows") != null:
 					x.regrow.append({"socket": sk, "at": regrow_s})
 			if not x.gone.is_empty():
 				refresh(x)
@@ -313,7 +395,7 @@ class _Fight:
 				if a.stun > 0:
 					a.stun -= dt
 					continue
-				a.progress += dt * a.s.spd * (1.0 + a.haste / 100.0)
+				a.progress += dt * a.s.spd * (1.0 + a.haste / 100.0) * sp(a.c, "swarm", [0.0, 0.1, 0.25]) * (1.0 - pas(f[1 - i], "slow") / 100.0)
 				if a.progress >= 1:
 					a.progress -= 1.0
 					ready.append(i)
@@ -335,6 +417,15 @@ class _Fight:
 					for r: Dictionary in f[i].by.sec:
 						if not r.has("eat") and due(i, r):
 							apply(i, r)
+					# Bleed, then Shock. Thick hide holds back a Bleed stack per point of armor.
+					var bl: float = Rules.jsround((f[i].bleed - f[i].s.armor) * sp(f[1 - i].c, "bleed", [0.0, 0.5, 1.0]))
+					if bl > 0:
+						f[i].hp -= bl
+						log_event({"type": "bleed", "who": i, "dmg": bl})
+					var sh: float = Rules.jsround(pas(f[1 - i], "shock") * f[i].store.core.charge * sp(f[1 - i].c, "storm", [0.0, 0.25, 0.5]))
+					if sh > 0:
+						f[i].hp -= sh
+						log_event({"type": "shock", "who": i, "dmg": sh})
 					if t >= fatigue_at:
 						var dmg: float = Rules.jsround((t - fatigue_at + 1.0) * 2.0)
 						f[i].hp -= dmg
@@ -396,7 +487,8 @@ class _Fight:
 		var res_seen := {}
 		for r: Dictionary in rules:
 			made += output[i].get(r.idx, 0.0)
-			res_seen[r.make[0]] = true
+			if r.has("make"):
+				res_seen[r.make[0]] = true
 		var used := 0.0
 		for res: String in res_seen:
 			used += eaten[i][sk][res]

@@ -15,6 +15,8 @@ const COST := {"splice": 3.0, "nurse": 2.0, "mend": 2.0, "remains": 1.0}
 const ELDER_GROWTH := 2.0
 const PRIZE_FOOD := 3.0
 const DIST: Array = ["Near", "Further out", "Far"]
+## Distance names for a map of 3 or 4 layers.
+const DIST4: Array = ["Near", "Further out", "Deeper", "Far"]
 const PLACE := {"prey": "Prey", "pack": "Pack", "elder": "Elder's lair", "carcass": "Carcass", "rest": "Shelter", "rival": "A rival's ground"}
 const GO := {"prey": "Hunt", "pack": "Hunt", "elder": "Hunt", "carcass": "Go there", "rest": "Rest there", "rival": "Challenge"}
 const WILD_NAME := {"young": "Wild · young", "grown": "Wild · grown", "elder": "Wild · elder"}
@@ -851,3 +853,9 @@ func bot_play(run_seed: int) -> String:
 	if results.size() != rank + 1:
 		return "%d results after %d nights" % [results.size(), rank + 1]
 	return ""
+
+
+## How far out a place is, in words, for the day's map.
+func dist_of(p: Dictionary) -> String:
+	var layers: int = int(land.get("layers", 3)) if land != null else 3
+	return (DIST4 if layers == 4 else DIST)[int(p.col)]
